@@ -47,7 +47,7 @@ export const DashboardRouter: React.FC<Props> = ({
   }, []);
 
   return (
-    <section className="py-12 bg-[#F7FAF8] min-h-[85vh]">
+    <section className="py-12 bg-[#F8FAF7] min-h-[85vh]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {currentUser.role === 'citizen' && (
           <CitizenDashboard

@@ -76,26 +76,26 @@ export const AdminAuthGate: React.FC<Props> = ({ onUnlockSuccess, onCancel }) =>
   };
 
   return (
-    <div className="max-w-xl mx-auto my-8 p-6 sm:p-8 bg-white border border-[#DCE6E0] rounded-2xl shadow-lg relative overflow-hidden text-xs text-[#182B26]">
+    <div className="max-w-xl mx-auto my-8 p-6 sm:p-8 bg-white border border-[#D5E3D8] rounded-2xl shadow-lg relative overflow-hidden text-xs text-[#14532D]">
       {/* Subtle ambient glow */}
-      <div className="absolute top-0 right-0 w-72 h-72 bg-[#B9F5D0]/30 blur-3xl pointer-events-none -z-10" />
-      <div className="absolute bottom-0 left-0 w-72 h-72 bg-[#16A36A]/10 blur-3xl pointer-events-none -z-10" />
+      <div className="absolute top-0 right-0 w-72 h-72 bg-[#D1FAE5]/30 blur-3xl pointer-events-none -z-10" />
+      <div className="absolute bottom-0 left-0 w-72 h-72 bg-[#166534]/10 blur-3xl pointer-events-none -z-10" />
 
       {/* Top Directorate Header */}
-      <div className="text-center space-y-3 pb-6 border-b border-[#E1EBE5]">
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-[#123D32] border border-[#1D5446] flex items-center justify-center text-[#B9F5D0] shadow-md">
+      <div className="text-center space-y-3 pb-6 border-b border-[#D5E3D8]">
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-[#14532D] border border-[#15803D] flex items-center justify-center text-[#D1FAE5] shadow-md">
           <Lock className="w-7 h-7" />
         </div>
 
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono bg-[#B9F5D0]/50 text-[#123D32] border border-[#16A36A]/30">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#16A36A]" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono bg-[#D1FAE5]/50 text-[#14532D] border border-[#166534]/30">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#166534]" />
             <span>FIPS 140-2 RESTRICTED ACCESS GATEWAY</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#182B26]">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#14532D]">
             Administrator Clearance Required
           </h2>
-          <p className="text-[#718078] text-xs max-w-md mx-auto leading-relaxed">
+          <p className="text-[#5E7A68] text-xs max-w-md mx-auto leading-relaxed">
             The System Administration Console requires Level 4 Directorate credentials. Please provide your authorized ID and security password to access platform governance controls.
           </p>
         </div>
@@ -110,8 +110,8 @@ export const AdminAuthGate: React.FC<Props> = ({ onUnlockSuccess, onCancel }) =>
       )}
 
       {successMessage && (
-        <div className="mt-4 p-3.5 bg-[#B9F5D0]/35 border border-[#16A36A]/40 rounded-xl text-[#123D32] flex items-start gap-2.5">
-          <CheckCircle2 className="w-4 h-4 text-[#16A36A] shrink-0 mt-0.5" />
+        <div className="mt-4 p-3.5 bg-[#D1FAE5]/35 border border-[#166534]/40 rounded-xl text-[#14532D] flex items-start gap-2.5">
+          <CheckCircle2 className="w-4 h-4 text-[#166534] shrink-0 mt-0.5" />
           <div className="flex-1 font-mono leading-relaxed">{successMessage}</div>
         </div>
       )}
@@ -120,41 +120,41 @@ export const AdminAuthGate: React.FC<Props> = ({ onUnlockSuccess, onCancel }) =>
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         {/* Admin ID / Email */}
         <div>
-          <label className="block text-[#182B26] font-semibold mb-1.5">
+          <label className="block text-[#14532D] font-semibold mb-1.5">
             Administrator ID / Directorate Email <span className="text-red-600">*</span>
           </label>
           <div className="relative">
-            <Terminal className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#718078]" />
+            <Terminal className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E7A68]" />
             <input
               type="text"
               required
               value={adminId}
               onChange={(e) => setAdminId(e.target.value)}
               placeholder="adminewaste@123"
-              className="w-full pl-10 pr-3.5 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white font-mono"
+              className="w-full pl-10 pr-3.5 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono"
             />
           </div>
         </div>
 
         {/* Admin Password */}
         <div>
-          <label className="block text-[#182B26] font-semibold mb-1.5">
+          <label className="block text-[#14532D] font-semibold mb-1.5">
             Directorate Password <span className="text-red-600">*</span>
           </label>
           <div className="relative">
-            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#718078]" />
+            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E7A68]" />
             <input
               type={showPassword ? 'text' : 'password'}
               required
               value={adminPassword}
               onChange={(e) => setAdminPassword(e.target.value)}
               placeholder="••••••••••••"
-              className="w-full pl-10 pr-10 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white font-mono"
+              className="w-full pl-10 pr-10 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#718078] hover:text-[#182B26] cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5E7A68] hover:text-[#14532D] cursor-pointer"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -164,46 +164,46 @@ export const AdminAuthGate: React.FC<Props> = ({ onUnlockSuccess, onCancel }) =>
         {/* 2FA Token (Optional) */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="text-[#182B26] font-semibold">
+            <label className="text-[#14532D] font-semibold">
               Security Token (2FA Passcode)
             </label>
-            <span className="text-[10px] font-mono text-[#16A36A]">Optional (SDG-2026)</span>
+            <span className="text-[10px] font-mono text-[#166534]">Optional (SDG-2026)</span>
           </div>
           <div className="relative">
-            <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#16A36A]" />
+            <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#166534]" />
             <input
               type="text"
               value={twoFactorCode}
               onChange={(e) => setTwoFactorCode(e.target.value)}
               placeholder="Enter 2FA Code (e.g. SDG-2026)"
-              className="w-full pl-10 pr-3.5 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white font-mono"
+              className="w-full pl-10 pr-3.5 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono"
             />
           </div>
         </div>
 
         {/* Credentials Reference Box for Hackathon Reviewers */}
-        <div className="p-3.5 bg-[#F7FAF8] border border-[#E1EBE5] rounded-xl space-y-2">
+        <div className="p-3.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl space-y-2">
           <div className="flex items-center justify-between text-[11px] font-mono">
-            <span className="text-[#718078] font-semibold flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#16A36A]" />
+            <span className="text-[#5E7A68] font-semibold flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#166534]" />
               <span>Authorized Admin Credentials</span>
             </span>
             <button
               type="button"
               onClick={handleAutofill}
-              className="text-[#16A36A] hover:underline font-mono text-[10px] cursor-pointer font-semibold"
+              className="text-[#166534] hover:underline font-mono text-[10px] cursor-pointer font-semibold"
             >
               1-Click Autofill
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2 text-[10px] font-mono text-[#718078] pt-1 border-t border-[#E1EBE5]">
+          <div className="grid grid-cols-2 gap-2 text-[10px] font-mono text-[#5E7A68] pt-1 border-t border-[#D5E3D8]">
             <div>
-              <span className="text-[#718078]">Admin ID: </span>
-              <strong className="text-[#182B26]">adminewaste@123</strong>
+              <span className="text-[#5E7A68]">Admin ID: </span>
+              <strong className="text-[#14532D]">adminewaste@123</strong>
             </div>
             <div>
-              <span className="text-[#718078]">Password: </span>
-              <strong className="text-[#182B26]">Admin@2026</strong>
+              <span className="text-[#5E7A68]">Password: </span>
+              <strong className="text-[#14532D]">Admin@2026</strong>
             </div>
           </div>
         </div>
@@ -213,7 +213,7 @@ export const AdminAuthGate: React.FC<Props> = ({ onUnlockSuccess, onCancel }) =>
           <button
             type="submit"
             disabled={isVerifying}
-            className="w-full py-3 bg-[#16A36A] hover:bg-[#128757] disabled:opacity-50 text-white font-semibold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 bg-[#166534] hover:bg-[#15803D] disabled:opacity-50 text-white font-semibold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
           >
             {isVerifying ? (
               <>
@@ -231,7 +231,7 @@ export const AdminAuthGate: React.FC<Props> = ({ onUnlockSuccess, onCancel }) =>
           <button
             type="button"
             onClick={onCancel}
-            className="w-full py-2.5 bg-[#F7FAF8] hover:bg-[#E1EBE5] border border-[#DCE6E0] text-[#718078] hover:text-[#182B26] rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer text-xs font-medium"
+            className="w-full py-2.5 bg-[#F8FAF7] hover:bg-[#D5E3D8] border border-[#D5E3D8] text-[#5E7A68] hover:text-[#14532D] rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer text-xs font-medium"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Return to Citizen Portal</span>

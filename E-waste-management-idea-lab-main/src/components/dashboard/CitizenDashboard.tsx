@@ -101,9 +101,9 @@ export const CitizenDashboard: React.FC<Props> = ({
   };
 
   const recentActivities = [
-    { text: 'Completed hardware triage for Lenovo ThinkPad T480', time: 'Yesterday', icon: Sparkles, color: 'text-[#16A36A]' },
+    { text: 'Completed hardware triage for Lenovo ThinkPad T480', time: 'Yesterday', icon: Sparkles, color: 'text-[#166534]' },
     { text: 'Awarded 120 Eco-Points for verified Samsung Galaxy S10 drop-off', time: '3 days ago', icon: Award, color: 'text-amber-600' },
-    { text: 'Unlocked "First Spark" certified recycling achievement', time: '5 days ago', icon: CheckCircle2, color: 'text-[#123D32]' }
+    { text: 'Unlocked "First Spark" certified recycling achievement', time: '5 days ago', icon: CheckCircle2, color: 'text-[#14532D]' }
   ];
 
   return (
@@ -112,18 +112,18 @@ export const CitizenDashboard: React.FC<Props> = ({
       {/* Welcome Banner & Quick Action */}
       <div className="p-6 eco-card rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <div className="flex items-center gap-2 mb-1.5 text-xs text-[#718078] flex-wrap">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#123D32]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#16A36A]" />
+          <div className="flex items-center gap-2 mb-1.5 text-xs text-[#5E7A68] flex-wrap">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#14532D]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#166534]" />
               <span>Clearance Level 1 · Verified Citizen</span>
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-mono">ID: {currentUser.id}</span>
           </div>
-          <h1 className="text-2xl font-bold text-[#182B26] mt-1 tracking-tight">
+          <h1 className="text-2xl font-bold text-[#14532D] mt-1 tracking-tight">
             Welcome back, {currentUser.name}
           </h1>
-          <p className="text-xs text-[#718078] mt-1 font-mono">
+          <p className="text-xs text-[#5E7A68] mt-1 font-mono">
             {currentUser.organization || 'Campus Community Resident'} · {currentUser.address}
           </p>
         </div>
@@ -131,7 +131,7 @@ export const CitizenDashboard: React.FC<Props> = ({
         <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
           <button
             onClick={() => onOpenPickupModal('recycle')}
-            className="px-4 py-2.5 bg-[#16A36A] hover:bg-[#128757] text-white text-xs font-semibold rounded-xl transition-colors flex items-center gap-2 shadow-sm cursor-pointer whitespace-nowrap"
+            className="px-4 py-2.5 bg-[#166534] hover:bg-[#15803D] text-white text-xs font-semibold rounded-xl transition-colors flex items-center gap-2 shadow-sm cursor-pointer whitespace-nowrap"
           >
             <Recycle className="w-4 h-4" />
             <span>Recycle E-Waste</span>
@@ -139,9 +139,9 @@ export const CitizenDashboard: React.FC<Props> = ({
 
           <button
             onClick={() => onOpenPickupModal('repair')}
-            className="px-4 py-2.5 bg-white hover:bg-[#F7FAF8] border border-[#DCE6E0] hover:border-[#123D32]/40 text-[#123D32] text-xs font-semibold rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="px-4 py-2.5 bg-white hover:bg-[#F8FAF7] border border-[#D5E3D8] hover:border-[#14532D]/40 text-[#14532D] text-xs font-semibold rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap"
           >
-            <Wrench className="w-4 h-4 text-[#16A36A]" />
+            <Wrench className="w-4 h-4 text-[#166534]" />
             <span>Book Repair Service</span>
           </button>
         </div>
@@ -150,21 +150,21 @@ export const CitizenDashboard: React.FC<Props> = ({
       {/* 4 Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 eco-card rounded-2xl">
-          <div className="text-xs font-medium text-[#718078]">Devices Recycled</div>
-          <div className="text-3xl font-bold text-[#182B26] font-mono tabular-nums mt-1">
-            {currentUser.devicesRecycled} <span className="text-sm font-normal text-[#718078]">units</span>
+          <div className="text-xs font-medium text-[#5E7A68]">Devices Recycled</div>
+          <div className="text-3xl font-bold text-[#14532D] font-mono tabular-nums mt-1">
+            {currentUser.devicesRecycled} <span className="text-sm font-normal text-[#5E7A68]">units</span>
           </div>
-          <div className="text-[11px] text-[#718078] mt-1">Verified handovers</div>
+          <div className="text-[11px] text-[#5E7A68] mt-1">Verified handovers</div>
         </div>
 
         <div className="p-5 eco-card rounded-2xl">
-          <div className="text-xs font-medium text-[#718078]">Eco-Points Balance</div>
-          <div className="text-3xl font-bold text-[#16A36A] font-mono tabular-nums mt-1">
-            {currentUser.ecoPoints} <span className="text-sm font-normal text-[#123D32]">pts</span>
+          <div className="text-xs font-medium text-[#5E7A68]">Eco-Points Balance</div>
+          <div className="text-3xl font-bold text-[#166534] font-mono tabular-nums mt-1">
+            {currentUser.ecoPoints} <span className="text-sm font-normal text-[#14532D]">pts</span>
           </div>
           <button
             onClick={onGoToRewards}
-            className="text-[11px] text-[#16A36A] font-semibold mt-1 hover:underline cursor-pointer flex items-center gap-1"
+            className="text-[11px] text-[#166534] font-semibold mt-1 hover:underline cursor-pointer flex items-center gap-1"
           >
             <span>Redeem rewards</span>
             <ChevronRight className="w-3 h-3" />
@@ -172,13 +172,13 @@ export const CitizenDashboard: React.FC<Props> = ({
         </div>
 
         <div className="p-5 eco-card rounded-2xl">
-          <div className="text-xs font-medium text-[#718078]">Avoided Lifecycle CO2</div>
-          <div className="text-3xl font-bold text-[#123D32] font-mono tabular-nums mt-1">
-            {currentUser.carbonSavedKg} <span className="text-sm font-normal text-[#718078]">kg CO2e</span>
+          <div className="text-xs font-medium text-[#5E7A68]">Avoided Lifecycle CO2</div>
+          <div className="text-3xl font-bold text-[#14532D] font-mono tabular-nums mt-1">
+            {currentUser.carbonSavedKg} <span className="text-sm font-normal text-[#5E7A68]">kg CO2e</span>
           </div>
           <button
             onClick={onOpenAnalytics}
-            className="text-[11px] text-[#123D32] font-semibold mt-1 hover:underline cursor-pointer flex items-center gap-1"
+            className="text-[11px] text-[#14532D] font-semibold mt-1 hover:underline cursor-pointer flex items-center gap-1"
           >
             <span>View impact audit</span>
             <ChevronRight className="w-3 h-3" />
@@ -186,11 +186,11 @@ export const CitizenDashboard: React.FC<Props> = ({
         </div>
 
         <div className="p-5 eco-card rounded-2xl">
-          <div className="text-xs font-medium text-[#718078]">Active Pickups</div>
-          <div className="text-3xl font-bold text-[#182B26] font-mono tabular-nums mt-1">
-            {pendingRequests.length} <span className="text-sm font-normal text-[#718078]">in flight</span>
+          <div className="text-xs font-medium text-[#5E7A68]">Active Pickups</div>
+          <div className="text-3xl font-bold text-[#14532D] font-mono tabular-nums mt-1">
+            {pendingRequests.length} <span className="text-sm font-normal text-[#5E7A68]">in flight</span>
           </div>
-          <div className="text-[11px] text-[#718078] mt-1">Chain of custody active</div>
+          <div className="text-[11px] text-[#5E7A68] mt-1">Chain of custody active</div>
         </div>
       </div>
 
@@ -198,19 +198,19 @@ export const CitizenDashboard: React.FC<Props> = ({
       <div className="p-5 eco-card rounded-2xl space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E3ECE7] pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#B9F5D0]/50 border border-[#16A36A]/30 flex items-center justify-center text-[#123D32]">
-              <Bell className="w-4 h-4 text-[#16A36A]" />
+            <div className="w-8 h-8 rounded-lg bg-[#D1FAE5]/50 border border-[#166534]/30 flex items-center justify-center text-[#14532D]">
+              <Bell className="w-4 h-4 text-[#166534]" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-[#182B26] flex items-center gap-2">
+              <h2 className="text-sm font-bold text-[#14532D] flex items-center gap-2">
                 <span>Live Chain-of-Custody Step Notifications</span>
                 {notifications.some(n => !n.read) && (
-                  <span className="text-xs font-mono text-[#16A36A] font-semibold">
+                  <span className="text-xs font-mono text-[#166534] font-semibold">
                     · {notifications.filter(n => !n.read).length} unread
                   </span>
                 )}
               </h2>
-              <p className="text-[11px] text-[#718078]">
+              <p className="text-[11px] text-[#5E7A68]">
                 Real-time updates dispatched whenever Recyclers or Repair Labs process your e-waste requests
               </p>
             </div>
@@ -220,7 +220,7 @@ export const CitizenDashboard: React.FC<Props> = ({
             {notifications.some(n => !n.read) && (
               <button
                 onClick={() => markAllNotificationsAsRead(currentUser.id)}
-                className="text-[11px] text-[#16A36A] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-[11px] text-[#166534] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
                 <span>Mark all as read</span>
@@ -229,7 +229,7 @@ export const CitizenDashboard: React.FC<Props> = ({
             {notifications.length > 3 && (
               <button
                 onClick={() => setShowAllNotifications(!showAllNotifications)}
-                className="px-2.5 py-1 bg-[#F7FAF8] hover:bg-white border border-[#DCE6E0] rounded-lg text-[11px] text-[#182B26] font-medium transition-colors cursor-pointer"
+                className="px-2.5 py-1 bg-[#F8FAF7] hover:bg-white border border-[#D5E3D8] rounded-lg text-[11px] text-[#14532D] font-medium transition-colors cursor-pointer"
               >
                 {showAllNotifications ? 'Show Recent' : `View All (${notifications.length})`}
               </button>
@@ -243,18 +243,18 @@ export const CitizenDashboard: React.FC<Props> = ({
               <div
                 key={notif.id}
                 className={`py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors ${
-                  !notif.read ? 'bg-[#B9F5D0]/20 px-3 rounded-xl' : ''
+                  !notif.read ? 'bg-[#D1FAE5]/20 px-3 rounded-xl' : ''
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="p-1.5 rounded-lg shrink-0 mt-0.5 bg-[#F7FAF8] border border-[#DCE6E0] text-[#16A36A]">
+                  <div className="p-1.5 rounded-lg shrink-0 mt-0.5 bg-[#F8FAF7] border border-[#D5E3D8] text-[#166534]">
                     {notif.type === 'completed' ? <CheckCircle2 className="w-4 h-4" /> : <Truck className="w-4 h-4" />}
                   </div>
                   <div>
-                    <div className="font-semibold text-[#182B26] flex items-center gap-2 flex-wrap">
+                    <div className="font-semibold text-[#14532D] flex items-center gap-2 flex-wrap">
                       <span>{notif.title}</span>
                       {notif.type && (
-                        <span className="text-[11px] font-mono text-[#16A36A] font-medium">
+                        <span className="text-[11px] font-mono text-[#166534] font-medium">
                           · {notif.type === 'assigned'
                             ? 'Accepted'
                             : notif.type === 'scheduled'
@@ -269,20 +269,20 @@ export const CitizenDashboard: React.FC<Props> = ({
                         </span>
                       )}
                     </div>
-                    <div className="text-[#718078] text-xs mt-0.5 leading-relaxed">
+                    <div className="text-[#5E7A68] text-xs mt-0.5 leading-relaxed">
                       {notif.message}
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                  <span className="text-[11px] font-mono text-[#718078] whitespace-nowrap tabular-nums">
+                  <span className="text-[11px] font-mono text-[#5E7A68] whitespace-nowrap tabular-nums">
                     {notif.timestamp}
                   </span>
                   {notif.requestId && (
                     <button
                       onClick={() => onViewTracking(notif.requestId!)}
-                      className="text-[11px] text-[#16A36A] font-semibold hover:underline flex items-center gap-0.5 cursor-pointer"
+                      className="text-[11px] text-[#166534] font-semibold hover:underline flex items-center gap-0.5 cursor-pointer"
                     >
                       <span>Track</span>
                       <ChevronRight className="w-3 h-3" />
@@ -291,7 +291,7 @@ export const CitizenDashboard: React.FC<Props> = ({
                   {!notif.read && (
                     <button
                       onClick={() => markNotificationAsRead(notif.id)}
-                      className="p-1 hover:bg-[#F7FAF8] rounded text-[#718078] hover:text-[#182B26] cursor-pointer"
+                      className="p-1 hover:bg-[#F8FAF7] rounded text-[#5E7A68] hover:text-[#14532D] cursor-pointer"
                       title="Mark as read"
                     >
                       <Check className="w-3 h-3" />
@@ -302,7 +302,7 @@ export const CitizenDashboard: React.FC<Props> = ({
             ))}
           </div>
         ) : (
-          <div className="py-4 text-center text-xs text-[#718078]">
+          <div className="py-4 text-center text-xs text-[#5E7A68]">
             No unread notifications. Schedule a pickup to receive step-by-step custody tracking.
           </div>
         )}
@@ -310,64 +310,64 @@ export const CitizenDashboard: React.FC<Props> = ({
 
       {/* Quick Action Navigation Hub */}
       <div className="p-5 eco-card rounded-2xl space-y-3">
-        <div className="flex items-center justify-between text-xs text-[#718078]">
-          <span className="font-semibold text-[#182B26]">Quick Actions & Platform Shortcuts</span>
+        <div className="flex items-center justify-between text-xs text-[#5E7A68]">
+          <span className="font-semibold text-[#14532D]">Quick Actions & Platform Shortcuts</span>
           <span>Fast navigation across modules</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
           <button
             onClick={onOpenAssistant}
-            className="p-3.5 bg-[#F7FAF8] hover:bg-white border border-[#DCE6E0] hover:border-[#16A36A] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
+            className="p-3.5 bg-[#F8FAF7] hover:bg-white border border-[#D5E3D8] hover:border-[#166534] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
           >
-            <Sparkles className="w-4 h-4 text-[#16A36A] mb-2 group-hover:scale-110 transition-transform" />
-            <span className="font-semibold text-[#182B26]">EcoAI Triage</span>
-            <span className="text-[10px] text-[#718078] mt-0.5">Diagnose device</span>
+            <Sparkles className="w-4 h-4 text-[#166534] mb-2 group-hover:scale-110 transition-transform" />
+            <span className="font-semibold text-[#14532D]">EcoAI Triage</span>
+            <span className="text-[10px] text-[#5E7A68] mt-0.5">Diagnose device</span>
           </button>
 
           <button
             onClick={onExploreCentres}
-            className="p-3.5 bg-[#F7FAF8] hover:bg-white border border-[#DCE6E0] hover:border-[#16A36A] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
+            className="p-3.5 bg-[#F8FAF7] hover:bg-white border border-[#D5E3D8] hover:border-[#166534] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
           >
-            <MapPin className="w-4 h-4 text-[#16A36A] mb-2 group-hover:scale-110 transition-transform" />
-            <span className="font-semibold text-[#182B26]">Find Kiosks</span>
-            <span className="text-[10px] text-[#718078] mt-0.5">Campus depots</span>
+            <MapPin className="w-4 h-4 text-[#166534] mb-2 group-hover:scale-110 transition-transform" />
+            <span className="font-semibold text-[#14532D]">Find Kiosks</span>
+            <span className="text-[10px] text-[#5E7A68] mt-0.5">Campus depots</span>
           </button>
 
           <button
             onClick={onExploreMarketplace}
-            className="p-3.5 bg-[#F7FAF8] hover:bg-white border border-[#DCE6E0] hover:border-[#16A36A] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
+            className="p-3.5 bg-[#F8FAF7] hover:bg-white border border-[#D5E3D8] hover:border-[#166534] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
           >
-            <Wrench className="w-4 h-4 text-[#123D32] mb-2 group-hover:scale-110 transition-transform" />
-            <span className="font-semibold text-[#182B26]">Marketplace</span>
-            <span className="text-[10px] text-[#718078] mt-0.5">Refurb & parts</span>
+            <Wrench className="w-4 h-4 text-[#14532D] mb-2 group-hover:scale-110 transition-transform" />
+            <span className="font-semibold text-[#14532D]">Marketplace</span>
+            <span className="text-[10px] text-[#5E7A68] mt-0.5">Refurb & parts</span>
           </button>
 
           <button
             onClick={onGoToRewards}
-            className="p-3.5 bg-[#F7FAF8] hover:bg-white border border-[#DCE6E0] hover:border-[#16A36A] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
+            className="p-3.5 bg-[#F8FAF7] hover:bg-white border border-[#D5E3D8] hover:border-[#166534] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
           >
             <Award className="w-4 h-4 text-amber-600 mb-2 group-hover:scale-110 transition-transform" />
-            <span className="font-semibold text-[#182B26]">Eco-Rewards</span>
-            <span className="text-[10px] text-[#718078] mt-0.5">Claim vouchers</span>
+            <span className="font-semibold text-[#14532D]">Eco-Rewards</span>
+            <span className="text-[10px] text-[#5E7A68] mt-0.5">Claim vouchers</span>
           </button>
 
           <button
             onClick={onOpenPrivacy}
-            className="p-3.5 bg-[#F7FAF8] hover:bg-white border border-[#DCE6E0] hover:border-[#16A36A] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
+            className="p-3.5 bg-[#F8FAF7] hover:bg-white border border-[#D5E3D8] hover:border-[#166534] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
           >
-            <ShieldCheck className="w-4 h-4 text-[#123D32] mb-2 group-hover:scale-110 transition-transform" />
-            <span className="font-semibold text-[#182B26]">Data Wipe Hub</span>
-            <span className="text-[10px] text-[#718078] mt-0.5">NIST guidelines</span>
+            <ShieldCheck className="w-4 h-4 text-[#14532D] mb-2 group-hover:scale-110 transition-transform" />
+            <span className="font-semibold text-[#14532D]">Data Wipe Hub</span>
+            <span className="text-[10px] text-[#5E7A68] mt-0.5">NIST guidelines</span>
           </button>
 
           <button
             onClick={onOpenAnalytics}
-            className="p-3.5 bg-[#F7FAF8] hover:bg-white border border-[#DCE6E0] hover:border-[#16A36A] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
+            className="p-3.5 bg-[#F8FAF7] hover:bg-white border border-[#D5E3D8] hover:border-[#166534] rounded-xl text-left transition-all flex flex-col justify-between cursor-pointer group"
           >
-            <TrendingUp className="w-4 h-4 text-[#16A36A] mb-2 group-hover:scale-110 transition-transform" />
-            <span className="font-semibold text-[#182B26]">ESG Analytics</span>
-            <span className="text-[10px] text-[#718078] mt-0.5">Campus metrics</span>
+            <TrendingUp className="w-4 h-4 text-[#166534] mb-2 group-hover:scale-110 transition-transform" />
+            <span className="font-semibold text-[#14532D]">ESG Analytics</span>
+            <span className="text-[10px] text-[#5E7A68] mt-0.5">Campus metrics</span>
           </button>
         </div>
       </div>
@@ -377,26 +377,26 @@ export const CitizenDashboard: React.FC<Props> = ({
         
         <div className="p-5 border-b border-[#E3ECE7] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-bold text-[#182B26]">Your E-Waste Pickup Requests</h2>
-            <p className="text-xs text-[#718078]">Manage submissions, inspect uploaded photos, view live tracking, or cancel pending collections</p>
+            <h2 className="text-base font-bold text-[#14532D]">Your E-Waste Pickup Requests</h2>
+            <p className="text-xs text-[#5E7A68]">Manage submissions, inspect uploaded photos, view live tracking, or cancel pending collections</p>
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-xs font-medium">
+          <div className="flex items-center gap-1 p-1 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-xs font-medium">
             <button
               onClick={() => setFilterStatus('all')}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${filterStatus === 'all' ? 'bg-white text-[#123D32] font-semibold shadow-sm' : 'text-[#718078] hover:text-[#182B26]'}`}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${filterStatus === 'all' ? 'bg-white text-[#14532D] font-semibold shadow-sm' : 'text-[#5E7A68] hover:text-[#14532D]'}`}
             >
               All ({requests.length})
             </button>
             <button
               onClick={() => setFilterStatus('active')}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${filterStatus === 'active' ? 'bg-white text-[#123D32] font-semibold shadow-sm' : 'text-[#718078] hover:text-[#182B26]'}`}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${filterStatus === 'active' ? 'bg-white text-[#14532D] font-semibold shadow-sm' : 'text-[#5E7A68] hover:text-[#14532D]'}`}
             >
               Active ({pendingRequests.length})
             </button>
             <button
               onClick={() => setFilterStatus('completed')}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${filterStatus === 'completed' ? 'bg-white text-[#123D32] font-semibold shadow-sm' : 'text-[#718078] hover:text-[#182B26]'}`}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${filterStatus === 'completed' ? 'bg-white text-[#14532D] font-semibold shadow-sm' : 'text-[#5E7A68] hover:text-[#14532D]'}`}
             >
               Completed ({completedRequests.length})
             </button>
@@ -410,14 +410,14 @@ export const CitizenDashboard: React.FC<Props> = ({
               return (
                 <div
                   key={req.id}
-                  className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#F7FAF8] transition-colors"
+                  className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#F8FAF7] transition-colors"
                 >
                   <div className="flex items-start gap-4 min-w-0">
                     {uploadedPhoto && (
                       <button
                         type="button"
                         onClick={() => setPreviewReq(req)}
-                        className="group relative w-16 h-16 rounded-xl overflow-hidden border border-[#DCE6E0] bg-[#F7FAF8] shrink-0 cursor-pointer"
+                        className="group relative w-16 h-16 rounded-xl overflow-hidden border border-[#D5E3D8] bg-[#F8FAF7] shrink-0 cursor-pointer"
                         title="Inspect uploaded device photo"
                       >
                         <img
@@ -426,43 +426,43 @@ export const CitizenDashboard: React.FC<Props> = ({
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
-                        <span className="absolute inset-0 bg-[#123D32]/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                        <span className="absolute inset-0 bg-[#14532D]/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
                           <ZoomIn className="w-3.5 h-3.5" />
                         </span>
                       </button>
                     )}
 
                     <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap text-xs text-[#718078]">
-                        <span className="font-mono font-bold text-[#123D32]">{req.id}</span>
+                      <div className="flex items-center gap-2 flex-wrap text-xs text-[#5E7A68]">
+                        <span className="font-mono font-bold text-[#14532D]">{req.id}</span>
                         <span aria-hidden="true">·</span>
                         <span className={`font-mono uppercase font-semibold ${
                           req.status === 'completed'
-                            ? 'text-[#16A36A]'
+                            ? 'text-[#166534]'
                             : req.status === 'cancelled'
                             ? 'text-red-600'
-                            : 'text-[#123D32]'
+                            : 'text-[#14532D]'
                         }`}>
                           {req.status.replace('_', ' ')}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-medium text-[#16A36A]">
+                        <span className="font-medium text-[#166534]">
                           {req.disposalPreference === 'repair' || req.disposalPreference === 'refurbish'
                             ? 'Routed to Repairer'
                             : 'Routed to Recycler'}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 font-mono text-[#182B26] tabular-nums">
-                          <Clock className="w-3 h-3 text-[#16A36A]" />
+                        <span className="inline-flex items-center gap-1 font-mono text-[#14532D] tabular-nums">
+                          <Clock className="w-3 h-3 text-[#166534]" />
                           Submitted: {formatRequestDateTime(req.submittedAt || req.createdAt)}
                         </span>
                       </div>
 
-                      <div className="font-bold text-[#182B26] text-sm">
+                      <div className="font-bold text-[#14532D] text-sm">
                         {req.quantity}x {req.brand} {req.model}
                       </div>
 
-                      <div className="text-[#718078] text-xs font-mono tabular-nums">
+                      <div className="text-[#5E7A68] text-xs font-mono tabular-nums">
                         Scheduled: {req.preferredDate} ({req.timeSlot}) · {req.pickupType === 'centre_dropoff' ? `Drop-off at ${req.centreName || 'Campus Hub'}` : 'Doorstep Pickup'}
                       </div>
                     </div>
@@ -473,16 +473,16 @@ export const CitizenDashboard: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={() => setPreviewReq(req)}
-                        className="px-3 py-1.5 bg-white hover:bg-[#F7FAF8] border border-[#DCE6E0] text-[#123D32] text-xs font-semibold rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 bg-white hover:bg-[#F8FAF7] border border-[#D5E3D8] text-[#14532D] text-xs font-semibold rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
                       >
-                        <ImageIcon className="w-3.5 h-3.5 text-[#16A36A]" />
+                        <ImageIcon className="w-3.5 h-3.5 text-[#166534]" />
                         <span>Photo</span>
                       </button>
                     )}
 
                     <button
                       onClick={() => onViewTracking(req.id)}
-                      className="px-3 py-1.5 bg-[#123D32] hover:bg-[#0D2E25] text-white text-xs font-medium rounded-xl transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      className="px-3 py-1.5 bg-[#14532D] hover:bg-[#0F3D22] text-white text-xs font-medium rounded-xl transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
                     >
                       <span>Track Pipeline</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -490,16 +490,16 @@ export const CitizenDashboard: React.FC<Props> = ({
 
                     <button
                       onClick={() => onOpenReceipt(req)}
-                      className="p-2 bg-white hover:bg-[#F7FAF8] border border-[#DCE6E0] text-[#123D32] rounded-xl transition-colors cursor-pointer"
+                      className="p-2 bg-white hover:bg-[#F8FAF7] border border-[#D5E3D8] text-[#14532D] rounded-xl transition-colors cursor-pointer"
                       title="View QR Tag Receipt"
                     >
-                      <FileText className="w-3.5 h-3.5 text-[#16A36A]" />
+                      <FileText className="w-3.5 h-3.5 text-[#166534]" />
                     </button>
 
                     {(req.status === 'submitted' || req.status === 'verified') && (
                       <button
                         onClick={() => handleCancel(req.id)}
-                        className="px-3 py-1.5 bg-white hover:bg-red-50 border border-[#DCE6E0] text-[#718078] hover:text-red-700 text-xs rounded-xl transition-colors cursor-pointer"
+                        className="px-3 py-1.5 bg-white hover:bg-red-50 border border-[#D5E3D8] text-[#5E7A68] hover:text-red-700 text-xs rounded-xl transition-colors cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -511,12 +511,12 @@ export const CitizenDashboard: React.FC<Props> = ({
           </div>
         ) : (
           <div className="p-12 text-center">
-            <Recycle className="w-8 h-8 text-[#718078] mx-auto mb-2" />
-            <h3 className="text-sm font-bold text-[#182B26]">No requests found in this filter</h3>
-            <p className="text-xs text-[#718078] mt-1">Schedule your first e-waste collection to begin earning points.</p>
+            <Recycle className="w-8 h-8 text-[#5E7A68] mx-auto mb-2" />
+            <h3 className="text-sm font-bold text-[#14532D]">No requests found in this filter</h3>
+            <p className="text-xs text-[#5E7A68] mt-1">Schedule your first e-waste collection to begin earning points.</p>
             <button
               onClick={() => onOpenPickupModal('recycle')}
-              className="mt-4 px-4 py-2 bg-[#16A36A] hover:bg-[#128757] text-white text-xs font-semibold rounded-xl cursor-pointer"
+              className="mt-4 px-4 py-2 bg-[#166534] hover:bg-[#15803D] text-white text-xs font-semibold rounded-xl cursor-pointer"
             >
               Schedule Pickup
             </button>
@@ -527,19 +527,19 @@ export const CitizenDashboard: React.FC<Props> = ({
 
       {/* Recent Activities Feed */}
       <div className="p-5 eco-card rounded-2xl">
-        <h3 className="text-sm font-bold text-[#182B26] mb-3">Recent Circular Activities</h3>
+        <h3 className="text-sm font-bold text-[#14532D] mb-3">Recent Circular Activities</h3>
         <div className="space-y-3">
           {recentActivities.map((act, i) => {
             const Icon = act.icon;
             return (
               <div key={i} className="flex items-center justify-between py-2 border-b border-[#E3ECE7] last:border-0 text-xs">
                 <div className="flex items-center gap-3">
-                  <div className={`p-1.5 bg-[#F7FAF8] rounded-lg border border-[#DCE6E0] ${act.color}`}>
+                  <div className={`p-1.5 bg-[#F8FAF7] rounded-lg border border-[#D5E3D8] ${act.color}`}>
                     <Icon className="w-3.5 h-3.5" />
                   </div>
-                  <span className="text-[#182B26]">{act.text}</span>
+                  <span className="text-[#14532D]">{act.text}</span>
                 </div>
-                <span className="text-[11px] font-mono text-[#718078]">{act.time}</span>
+                <span className="text-[11px] font-mono text-[#5E7A68]">{act.time}</span>
               </div>
             );
           })}

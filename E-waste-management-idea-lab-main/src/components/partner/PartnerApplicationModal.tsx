@@ -106,29 +106,29 @@ export const PartnerApplicationModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start sm:items-center justify-center p-3 sm:p-4 bg-[#123D32]/50 backdrop-blur-sm animate-modal-in overflow-y-auto">
-      <div className="relative w-full max-w-xl my-auto bg-white border border-[#DCE6E0] rounded-2xl shadow-2xl p-4 sm:p-6 text-xs text-[#182B26] max-h-[92vh] overflow-y-auto box-border min-w-0">
+    <div className="fixed inset-0 z-[100] flex items-start sm:items-center justify-center p-3 sm:p-4 bg-[#14532D]/50 backdrop-blur-sm animate-modal-in overflow-y-auto">
+      <div className="relative w-full max-w-xl my-auto bg-white border border-[#D5E3D8] rounded-2xl shadow-2xl p-4 sm:p-6 text-xs text-[#14532D] max-h-[92vh] overflow-y-auto box-border min-w-0">
         
         {/* Header */}
-        <div className="flex items-start justify-between pb-4 border-b border-[#E1EBE5]">
+        <div className="flex items-start justify-between pb-4 border-b border-[#D5E3D8]">
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
               partnerType === 'Recycler'
-                ? 'bg-[#B9F5D0]/50 border-[#16A36A]/30 text-[#123D32]'
+                ? 'bg-[#D1FAE5]/50 border-[#166534]/30 text-[#14532D]'
                 : 'bg-amber-50 border-amber-200 text-amber-700'
             }`}>
               {partnerType === 'Recycler' ? <Truck className="w-5 h-5" /> : <Wrench className="w-5 h-5" />}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#16A36A] font-semibold">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#166534] font-semibold">
                   Partner Registration
                 </span>
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-[#F7FAF8] border border-[#DCE6E0] text-[#718078]">
+                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-[#F8FAF7] border border-[#D5E3D8] text-[#5E7A68]">
                   UN SDG 12
                 </span>
               </div>
-              <h2 className="text-base sm:text-lg font-bold text-[#182B26] mt-0.5">
+              <h2 className="text-base sm:text-lg font-bold text-[#14532D] mt-0.5">
                 Register as a {partnerType === 'Recycler' ? 'Certified Recycler' : 'Authorized Repairer'}
               </h2>
             </div>
@@ -136,7 +136,7 @@ export const PartnerApplicationModal: React.FC<Props> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 text-[#718078] hover:text-[#182B26] rounded-lg hover:bg-[#F7FAF8] transition-colors cursor-pointer"
+            className="p-1.5 text-[#5E7A68] hover:text-[#14532D] rounded-lg hover:bg-[#F8FAF7] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -145,8 +145,8 @@ export const PartnerApplicationModal: React.FC<Props> = ({
         {submittedApp ? (
           /* Confirmation Screen */
           <div className="py-6 space-y-5 text-center">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#B9F5D0]/50 border border-[#16A36A]/30 flex items-center justify-center text-[#123D32] shadow-sm">
-              <CheckCircle2 className="w-8 h-8 text-[#16A36A]" />
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#D1FAE5]/50 border border-[#166534]/30 flex items-center justify-center text-[#14532D] shadow-sm">
+              <CheckCircle2 className="w-8 h-8 text-[#166534]" />
             </div>
 
             <div className="space-y-1.5">
@@ -154,44 +154,44 @@ export const PartnerApplicationModal: React.FC<Props> = ({
                 <Clock className="w-3.5 h-3.5 text-amber-600" />
                 <span>STATUS: PENDING ADMIN APPROVAL</span>
               </span>
-              <h3 className="text-xl font-bold text-[#182B26]">
+              <h3 className="text-xl font-bold text-[#14532D]">
                 Registration Request Submitted!
               </h3>
-              <p className="text-[#718078] text-xs max-w-md mx-auto leading-relaxed">
-                Your partner registration for <strong className="text-[#182B26]">{submittedApp.shopName}</strong> has been saved with status <strong className="text-amber-700">"Pending"</strong> in the database.
+              <p className="text-[#5E7A68] text-xs max-w-md mx-auto leading-relaxed">
+                Your partner registration for <strong className="text-[#14532D]">{submittedApp.shopName}</strong> has been saved with status <strong className="text-amber-700">"Pending"</strong> in the database.
               </p>
             </div>
 
-            <div className="p-4 bg-[#F7FAF8] border border-[#E1EBE5] rounded-xl max-w-md mx-auto space-y-2 text-left font-mono text-xs">
+            <div className="p-4 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl max-w-md mx-auto space-y-2 text-left font-mono text-xs">
               <div className="flex justify-between">
-                <span className="text-[#718078]">Request ID:</span>
-                <strong className="text-[#16A36A] tabular-nums">{submittedApp.id}</strong>
+                <span className="text-[#5E7A68]">Request ID:</span>
+                <strong className="text-[#166534] tabular-nums">{submittedApp.id}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#718078]">Shop Name:</span>
-                <span className="text-[#182B26] font-semibold">{submittedApp.shopName}</span>
+                <span className="text-[#5E7A68]">Shop Name:</span>
+                <span className="text-[#14532D] font-semibold">{submittedApp.shopName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#718078]">Applicant Name:</span>
-                <span className="text-[#182B26]">{submittedApp.name}</span>
+                <span className="text-[#5E7A68]">Applicant Name:</span>
+                <span className="text-[#14532D]">{submittedApp.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#718078]">Registered Email:</span>
-                <span className="text-[#123D32] font-semibold">{submittedApp.email}</span>
+                <span className="text-[#5E7A68]">Registered Email:</span>
+                <span className="text-[#14532D] font-semibold">{submittedApp.email}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#718078]">Partner Type:</span>
-                <span className="text-[#182B26]">{submittedApp.type}</span>
+                <span className="text-[#5E7A68]">Partner Type:</span>
+                <span className="text-[#14532D]">{submittedApp.type}</span>
               </div>
             </div>
 
             {/* Email Dispatch Notice */}
-            <div className="p-3.5 bg-[#B9F5D0]/30 border border-[#16A36A]/30 rounded-xl max-w-md mx-auto text-left space-y-1.5 text-xs">
-              <div className="flex items-center gap-2 font-semibold text-[#123D32] font-mono text-[11px]">
-                <Mail className="w-4 h-4 text-[#16A36A]" />
+            <div className="p-3.5 bg-[#D1FAE5]/30 border border-[#166534]/30 rounded-xl max-w-md mx-auto text-left space-y-1.5 text-xs">
+              <div className="flex items-center gap-2 font-semibold text-[#14532D] font-mono text-[11px]">
+                <Mail className="w-4 h-4 text-[#166534]" />
                 <span>Next Step: Admin Approval & Gmail Dispatch</span>
               </div>
-              <p className="text-[#182B26]/85 text-[11px] leading-relaxed">
+              <p className="text-[#14532D]/85 text-[11px] leading-relaxed">
                 When the Admin reviews and clicks <strong>Accept</strong> in the Admin Dashboard, your unique <strong>Username</strong> and <strong>Temporary Password</strong> will be automatically generated and delivered to <strong>{submittedApp.email}</strong> via Gmail.
               </p>
             </div>
@@ -205,7 +205,7 @@ export const PartnerApplicationModal: React.FC<Props> = ({
                     onClose();
                     onOpenAdminChallenge();
                   }}
-                  className="flex-1 py-2.5 px-4 bg-[#16A36A] hover:bg-[#128757] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm transition-colors"
+                  className="flex-1 py-2.5 px-4 bg-[#166534] hover:bg-[#15803D] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm transition-colors"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   <span>Go to Admin View to Accept</span>
@@ -214,7 +214,7 @@ export const PartnerApplicationModal: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={handleFastTrackDemo}
-                className="py-2.5 px-4 bg-[#F7FAF8] hover:bg-[#E1EBE5] border border-[#DCE6E0] text-[#182B26] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="py-2.5 px-4 bg-[#F8FAF7] hover:bg-[#D5E3D8] border border-[#D5E3D8] text-[#14532D] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 <span>Instant Demo Access</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -223,7 +223,7 @@ export const PartnerApplicationModal: React.FC<Props> = ({
 
             <button
               onClick={onClose}
-              className="text-xs text-[#718078] hover:text-[#182B26] underline font-mono cursor-pointer"
+              className="text-xs text-[#5E7A68] hover:text-[#14532D] underline font-mono cursor-pointer"
             >
               Close and return to portal
             </button>
@@ -232,8 +232,8 @@ export const PartnerApplicationModal: React.FC<Props> = ({
           /* Registration Form */
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
             
-            <div className="p-3 bg-[#F7FAF8] border border-[#E1EBE5] rounded-xl flex items-start gap-2.5 text-[#718078] text-[11px] leading-relaxed">
-              <Mail className="w-4 h-4 text-[#16A36A] shrink-0 mt-0.5" />
+            <div className="p-3 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl flex items-start gap-2.5 text-[#5E7A68] text-[11px] leading-relaxed">
+              <Mail className="w-4 h-4 text-[#166534] shrink-0 mt-0.5" />
               <div>
                 Fill in your details below. Once submitted, your registration request will be set to <strong className="text-amber-700">"Pending"</strong>. Upon Admin approval, your login credentials will be automatically sent to your Gmail.
               </div>
@@ -248,7 +248,7 @@ export const PartnerApplicationModal: React.FC<Props> = ({
 
             {/* Type: Recycler / Repairer */}
             <div>
-              <label className="block text-[#182B26] font-semibold mb-1.5">
+              <label className="block text-[#14532D] font-semibold mb-1.5">
                 Partner Type <span className="text-red-600">*</span>
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -257,15 +257,15 @@ export const PartnerApplicationModal: React.FC<Props> = ({
                   onClick={() => setPartnerType('Recycler')}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     partnerType === 'Recycler'
-                      ? 'bg-[#B9F5D0]/30 border-[#16A36A] text-[#182B26] shadow-xs'
-                      : 'bg-[#F7FAF8] border-[#DCE6E0] text-[#718078] hover:border-[#16A36A]/40'
+                      ? 'bg-[#D1FAE5]/30 border-[#166534] text-[#14532D] shadow-xs'
+                      : 'bg-[#F8FAF7] border-[#D5E3D8] text-[#5E7A68] hover:border-[#166534]/40'
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-bold text-xs text-[#182B26]">
-                    <Truck className="w-4 h-4 text-[#16A36A]" />
+                  <div className="flex items-center gap-2 font-bold text-xs text-[#14532D]">
+                    <Truck className="w-4 h-4 text-[#166534]" />
                     <span>Recycler</span>
                   </div>
-                  <div className="text-[10px] text-[#718078] mt-1">
+                  <div className="text-[10px] text-[#5E7A68] mt-1">
                     Accept pickups for smelting & material recovery
                   </div>
                 </button>
@@ -275,15 +275,15 @@ export const PartnerApplicationModal: React.FC<Props> = ({
                   onClick={() => setPartnerType('Repairer')}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     partnerType === 'Repairer'
-                      ? 'bg-amber-50 border-amber-500 text-[#182B26] shadow-xs'
-                      : 'bg-[#F7FAF8] border-[#DCE6E0] text-[#718078] hover:border-amber-400'
+                      ? 'bg-amber-50 border-amber-500 text-[#14532D] shadow-xs'
+                      : 'bg-[#F8FAF7] border-[#D5E3D8] text-[#5E7A68] hover:border-amber-400'
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-bold text-xs text-[#182B26]">
+                  <div className="flex items-center gap-2 font-bold text-xs text-[#14532D]">
                     <Wrench className="w-4 h-4 text-amber-600" />
                     <span>Repairer</span>
                   </div>
-                  <div className="text-[10px] text-[#718078] mt-1">
+                  <div className="text-[10px] text-[#5E7A68] mt-1">
                     Diagnose, refurbish & test citizen devices
                   </div>
                 </button>
@@ -292,8 +292,8 @@ export const PartnerApplicationModal: React.FC<Props> = ({
 
             {/* Shop Name */}
             <div>
-              <label className="block text-[#182B26] font-semibold mb-1 flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-[#718078]" />
+              <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-[#5E7A68]" />
                 <span>Shop Name <span className="text-red-600">*</span></span>
               </label>
               <input
@@ -302,15 +302,15 @@ export const PartnerApplicationModal: React.FC<Props> = ({
                 value={shopName}
                 onChange={(e) => setShopName(e.target.value)}
                 placeholder={partnerType === 'Recycler' ? 'e.g. GreenTech Smelting & E-Waste Solutions' : 'e.g. MicroFix Electronics Repair Lab'}
-                className="w-full px-3 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white font-mono text-xs box-border"
+                className="w-full px-3 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono text-xs box-border"
               />
             </div>
 
             {/* Contact Person Name & Email */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[#182B26] font-semibold mb-1 flex items-center gap-1.5">
-                  <UserIcon className="w-3.5 h-3.5 text-[#718078]" />
+                <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1.5">
+                  <UserIcon className="w-3.5 h-3.5 text-[#5E7A68]" />
                   <span>Name (Contact Person) <span className="text-red-600">*</span></span>
                 </label>
                 <input
@@ -319,13 +319,13 @@ export const PartnerApplicationModal: React.FC<Props> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Marcus Vance"
-                  className="w-full px-3 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white text-xs box-border"
+                  className="w-full px-3 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white text-xs box-border"
                 />
               </div>
 
               <div>
-                <label className="block text-[#182B26] font-semibold mb-1 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#718078]" />
+                <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-[#5E7A68]" />
                   <span>Email (Gmail for Credentials) <span className="text-red-600">*</span></span>
                 </label>
                 <input
@@ -334,7 +334,7 @@ export const PartnerApplicationModal: React.FC<Props> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="e.g. partner.business@gmail.com"
-                  className="w-full px-3 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white font-mono text-xs box-border"
+                  className="w-full px-3 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono text-xs box-border"
                 />
               </div>
             </div>
@@ -342,8 +342,8 @@ export const PartnerApplicationModal: React.FC<Props> = ({
             {/* Phone & Address */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[#182B26] font-semibold mb-1 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-[#718078]" />
+                <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-[#5E7A68]" />
                   <span>Phone Number <span className="text-red-600">*</span></span>
                 </label>
                 <input
@@ -352,13 +352,13 @@ export const PartnerApplicationModal: React.FC<Props> = ({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+1 (555) 345-6789"
-                  className="w-full px-3 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white font-mono text-xs box-border"
+                  className="w-full px-3 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono text-xs box-border"
                 />
               </div>
 
               <div>
-                <label className="block text-[#182B26] font-semibold mb-1 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#718078]" />
+                <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#5E7A68]" />
                   <span>Address <span className="text-red-600">*</span></span>
                 </label>
                 <input
@@ -367,7 +367,7 @@ export const PartnerApplicationModal: React.FC<Props> = ({
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="e.g. 400 Industrial Pkwy, West Eco-Park"
-                  className="w-full px-3 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white text-xs box-border"
+                  className="w-full px-3 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white text-xs box-border"
                 />
               </div>
             </div>
@@ -377,7 +377,7 @@ export const PartnerApplicationModal: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={handleFastTrackDemo}
-                className="text-xs text-[#16A36A] hover:underline font-mono cursor-pointer font-semibold"
+                className="text-xs text-[#166534] hover:underline font-mono cursor-pointer font-semibold"
               >
                 ⚡ Fast-track with Demo Account
               </button>
@@ -386,14 +386,14 @@ export const PartnerApplicationModal: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 sm:flex-initial px-4 py-2 bg-[#F7FAF8] hover:bg-[#E1EBE5] border border-[#DCE6E0] text-[#182B26] rounded-xl text-xs cursor-pointer font-medium"
+                  className="flex-1 sm:flex-initial px-4 py-2 bg-[#F8FAF7] hover:bg-[#D5E3D8] border border-[#D5E3D8] text-[#14532D] rounded-xl text-xs cursor-pointer font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 sm:flex-initial px-5 py-2.5 bg-[#16A36A] hover:bg-[#128757] disabled:opacity-50 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+                  className="flex-1 sm:flex-initial px-5 py-2.5 bg-[#166534] hover:bg-[#15803D] disabled:opacity-50 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-colors"
                 >
                   {isSubmitting ? (
                     <span>Registering...</span>

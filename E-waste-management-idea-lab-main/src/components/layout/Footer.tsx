@@ -1,5 +1,5 @@
 import React from 'react';
-import { Recycle, Globe, ShieldCheck, FileText } from 'lucide-react';
+import { Recycle, Mail, MapPin, ArrowUpRight } from 'lucide-react';
 
 interface Props {
   setActiveTab: (tab: string) => void;
@@ -7,121 +7,117 @@ interface Props {
 }
 
 export const Footer: React.FC<Props> = ({ setActiveTab, onOpenPickupModal }) => {
+  const navigate = (tab: string) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
-    <footer className="w-full bg-[#123D32] border-t border-[#1D5446] pt-16 pb-12 text-[#C8DDD2] text-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-white/10">
-          
-          {/* Brand info */}
-          <div className="space-y-4 md:col-span-1">
-            <div className="flex items-center gap-2.5 text-white">
-              <div className="w-8 h-8 rounded-xl bg-[#16A36A] flex items-center justify-center text-white shadow-sm">
-                <Recycle className="w-4 h-4" />
+    <footer className="w-full bg-white/65 backdrop-blur-xl border-t border-[#D5E3D8] text-[#3A5A46] text-[13px] pb-24 lg:pb-0">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-12">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#D5E3D8]/70">
+          {/* Brand summary */}
+          <div className="md:col-span-4 space-y-4">
+            <div className="flex items-center gap-2.5 text-[#14532D]">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#166534] to-[#10B981] flex items-center justify-center text-white shadow-[0_6px_16px_-4px_rgba(22,101,52,0.4)]">
+                <Recycle className="w-4.5 h-4.5" />
               </div>
-              <span className="text-base font-bold tracking-tight">E-Cycle AI</span>
+              <span className="text-base font-semibold tracking-tight">E-Cycle AI</span>
             </div>
-            <p className="text-[#C8DDD2]/90 text-xs leading-relaxed">
-              Smart e-waste management platform transforming obsolete electronics into circular resources through AI triage, certified R2v3 recycler matching, and UN SDG impact analytics.
+            <p className="text-[#3A5A46] text-[13px] leading-relaxed max-w-sm">
+              Circular electronics logistics for responsible collection, repair-first assessment, safe data preparation, and transparent pickup tracking.
             </p>
-            <div className="flex items-center gap-2 text-[#B9F5D0] font-mono text-[11px]">
-              <ShieldCheck className="w-4 h-4 text-[#B9F5D0]" />
-              <span>Basel Convention & EPA WARM v15 Aligned</span>
-            </div>
           </div>
 
           {/* Platform Links */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold text-white uppercase tracking-wider font-mono">Platform</h4>
-            <ul className="space-y-2">
+          <div className="md:col-span-3 space-y-3.5">
+            <h4 className="text-xs font-semibold text-[#14532D] uppercase tracking-wider">Platform</h4>
+            <ul className="space-y-2.5">
               <li>
-                <button onClick={() => { setActiveTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="hover:text-[#B9F5D0] transition-colors cursor-pointer">
-                  Platform Overview
+                <button onClick={() => navigate('home')} className="hover:text-[#166534] transition-colors cursor-pointer">
+                  Overview
                 </button>
               </li>
               <li>
-                <button onClick={() => setActiveTab('centres')} className="hover:text-[#B9F5D0] transition-colors cursor-pointer">
-                  Verified Collection Centres
+                <button onClick={() => navigate('centres')} className="hover:text-[#166534] transition-colors cursor-pointer">
+                  Drop-Off Locations
                 </button>
               </li>
               <li>
-                <button onClick={() => setActiveTab('track')} className="hover:text-[#B9F5D0] transition-colors cursor-pointer">
-                  7-Stage Chain of Custody
+                <button onClick={() => navigate('assistant')} className="hover:text-[#166534] transition-colors cursor-pointer">
+                  Device Repair Assessment
                 </button>
               </li>
               <li>
-                <button onClick={() => setActiveTab('marketplace')} className="hover:text-[#B9F5D0] transition-colors cursor-pointer">
-                  Reuse & Repair Marketplace
+                <button onClick={() => navigate('marketplace')} className="hover:text-[#166534] transition-colors cursor-pointer">
+                  Reuse Marketplace
                 </button>
               </li>
               <li>
-                <button onClick={onOpenPickupModal} className="hover:text-[#B9F5D0] transition-colors cursor-pointer">
-                  Schedule E-Waste Pickup
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Sustainability & Compliance */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold text-white uppercase tracking-wider font-mono">Sustainability & SDGs</h4>
-            <ul className="space-y-2">
-              <li>
-                <button onClick={() => setActiveTab('sdg')} className="hover:text-[#B9F5D0] transition-colors cursor-pointer">
-                  SDG 12: Responsible Consumption
-                </button>
-              </li>
-              <li>
-                <button onClick={() => setActiveTab('sdg')} className="hover:text-[#B9F5D0] transition-colors cursor-pointer">
-                  SDG 13: Climate Action (GHG Avoidance)
-                </button>
-              </li>
-              <li>
-                <button onClick={() => setActiveTab('sdg')} className="hover:text-[#B9F5D0] transition-colors cursor-pointer">
-                  SDG 11: Sustainable Smart Cities
-                </button>
-              </li>
-              <li>
-                <button onClick={() => setActiveTab('rewards')} className="hover:text-[#B9F5D0] transition-colors cursor-pointer">
-                  Eco-Points & Tree Planting
-                </button>
-              </li>
-              <li>
-                <button onClick={() => setActiveTab('privacy')} className="hover:text-[#B9F5D0] transition-colors cursor-pointer">
-                  Data Sanitization Guidelines
+                <button onClick={onOpenPickupModal} className="hover:text-[#166534] transition-colors cursor-pointer">
+                  Schedule Pickup
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Hackathon & Institutional */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold text-white uppercase tracking-wider font-mono">Institutional Audit</h4>
-            <p className="text-xs text-[#C8DDD2]/90 leading-relaxed">
-              Are you a university department, hostel, or corporate lab? Generate an automated ESG compliance audit report for your facility.
-            </p>
+          {/* Privacy & Account */}
+          <div className="md:col-span-2 space-y-3.5">
+            <h4 className="text-xs font-semibold text-[#14532D] uppercase tracking-wider">Account &amp; Safety</h4>
+            <ul className="space-y-2.5">
+              <li>
+                <button onClick={() => navigate('login')} className="hover:text-[#166534] transition-colors cursor-pointer">
+                  Sign In / Register
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigate('track')} className="hover:text-[#166534] transition-colors cursor-pointer">
+                  Personal Tracking
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigate('privacy')} className="hover:text-[#166534] transition-colors cursor-pointer">
+                  Data Privacy Hub
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Contact */}
+          <div className="md:col-span-3 space-y-3.5">
+            <h4 className="text-xs font-semibold text-[#14532D] uppercase tracking-wider">Contact</h4>
+            <div className="space-y-2.5 text-[13px] text-[#3A5A46]">
+              <div className="flex items-center gap-2">
+                <Mail className="w-3.5 h-3.5 text-[#166534] shrink-0" />
+                <span>contact@ecycle-ai.org</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <MapPin className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
+                <span>Campus Sustainability &amp; Electronics Collection Desk</span>
+              </div>
+            </div>
             <button
-              onClick={() => setActiveTab('analytics')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#16A36A] hover:bg-[#128757] text-white rounded-lg text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+              onClick={onOpenPickupModal}
+              className="inline-flex items-center gap-2 px-4 py-2.5 glass-btn-primary text-xs font-semibold cursor-pointer"
             >
-              <FileText className="w-3.5 h-3.5 text-[#B9F5D0]" />
-              <span>Generate Campus Audit</span>
+              <span>Schedule a Pickup</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
-
         </div>
 
         {/* Bottom bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#A8C4B6]">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#5E7A68]">
           <div>
-            © 2026 E-Cycle AI Platform. Built for the UN SDG Sustainable Innovation Hackathon.
+            © {new Date().getFullYear()} E-Cycle AI. Circular Electronics Logistics.
           </div>
-          <div className="flex items-center gap-4">
-            <span className="font-mono text-[#B9F5D0]">Simulated Campus Environment</span>
-            <span>·</span>
-            <span>Zero-Landfill Commitment</span>
-            <span>·</span>
-            <button onClick={() => setActiveTab('privacy')} className="hover:text-white cursor-pointer">
-              Data Privacy Checklist
+          <div className="flex flex-wrap items-center gap-4">
+            <button onClick={() => navigate('privacy')} className="hover:text-[#166534] transition-colors cursor-pointer">
+              Data Sanitization Guide
+            </button>
+            <span aria-hidden="true">·</span>
+            <button onClick={() => navigate('login')} className="hover:text-[#166534] transition-colors cursor-pointer">
+              Member Portal
             </button>
           </div>
         </div>

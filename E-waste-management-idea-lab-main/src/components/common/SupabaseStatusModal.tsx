@@ -110,41 +110,41 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start sm:items-center justify-center p-3 sm:p-4 bg-[#123D32]/50 backdrop-blur-sm animate-modal-in overflow-y-auto">
-      <div className="relative w-full max-w-2xl my-auto bg-white border border-[#DCE6E0] rounded-2xl shadow-2xl overflow-hidden p-4 sm:p-6 text-[#182B26] flex flex-col max-h-[92vh] box-border min-w-0">
+    <div className="fixed inset-0 z-[100] flex items-start sm:items-center justify-center p-3 sm:p-4 bg-[#14532D]/50 backdrop-blur-sm animate-modal-in overflow-y-auto">
+      <div className="relative w-full max-w-2xl my-auto bg-white border border-[#D5E3D8] rounded-2xl shadow-2xl overflow-hidden p-4 sm:p-6 text-[#14532D] flex flex-col max-h-[92vh] box-border min-w-0">
         
         {/* Header */}
-        <div className="flex items-start justify-between pb-4 border-b border-[#E1EBE5]">
+        <div className="flex items-start justify-between pb-4 border-b border-[#D5E3D8]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#B9F5D0]/55 border border-[#16A36A]/30 flex items-center justify-center text-[#123D32] shrink-0">
-              <Database className="w-5 h-5 text-[#16A36A]" />
+            <div className="w-10 h-10 rounded-xl bg-[#D1FAE5]/55 border border-[#166534]/30 flex items-center justify-center text-[#14532D] shrink-0">
+              <Database className="w-5 h-5 text-[#166534]" />
             </div>
             <div>
-              <span className="text-[10px] font-mono text-[#16A36A] uppercase tracking-wider font-semibold block">
+              <span className="text-[10px] font-mono text-[#166534] uppercase tracking-wider font-semibold block">
                 Backend Cloud Database & Schema Manager
               </span>
-              <h2 className="text-lg sm:text-xl font-bold text-[#182B26] mt-0.5">
+              <h2 className="text-lg sm:text-xl font-bold text-[#14532D] mt-0.5">
                 Supabase 7-Table Production Architecture
               </h2>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-[#718078] hover:text-[#182B26] rounded-lg hover:bg-[#F7FAF8] transition-colors cursor-pointer"
+            className="p-1.5 text-[#5E7A68] hover:text-[#14532D] rounded-lg hover:bg-[#F8FAF7] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Status Bar */}
-        <div className="mt-4 p-3.5 bg-[#F7FAF8] border border-[#E1EBE5] rounded-xl flex items-center justify-between gap-4">
+        <div className="mt-4 p-3.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <div className={`w-3 h-3 rounded-full shrink-0 ${allReady ? 'bg-[#16A36A]' : 'bg-amber-500'}`} />
+            <div className={`w-3 h-3 rounded-full shrink-0 ${allReady ? 'bg-[#166534]' : 'bg-amber-500'}`} />
             <div>
-              <span className="text-xs font-bold text-[#182B26] block">
+              <span className="text-xs font-bold text-[#14532D] block">
                 {allReady ? 'All 7 Production Tables Active & Verified' : 'Supabase Connected · 1 Table Ready, 6 Pending SQL Migration'}
               </span>
-              <span className="text-[11px] text-[#718078] font-mono">
+              <span className="text-[11px] text-[#5E7A68] font-mono">
                 Project: {SUPABASE_PROJECT_ID} · {SUPABASE_URL}
               </span>
             </div>
@@ -153,7 +153,7 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
           <button
             onClick={checkStatus}
             disabled={isChecking}
-            className="p-2 bg-white hover:bg-[#F7FAF8] text-[#182B26] rounded-lg border border-[#DCE6E0] transition-colors shrink-0 cursor-pointer"
+            className="p-2 bg-white hover:bg-[#F8FAF7] text-[#14532D] rounded-lg border border-[#D5E3D8] transition-colors shrink-0 cursor-pointer"
             title="Refresh Table Health"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
@@ -161,11 +161,11 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-4 mt-4 border-b border-[#E1EBE5] text-xs font-mono">
+        <div className="flex items-center gap-4 mt-4 border-b border-[#D5E3D8] text-xs font-mono">
           <button
             onClick={() => setActiveTab('tables')}
             className={`pb-2.5 border-b-2 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'tables' ? 'text-[#123D32] border-[#16A36A]' : 'text-[#718078] border-transparent hover:text-[#182B26]'
+              activeTab === 'tables' ? 'text-[#14532D] border-[#166534]' : 'text-[#5E7A68] border-transparent hover:text-[#14532D]'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -174,7 +174,7 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
           <button
             onClick={() => setActiveTab('sql')}
             className={`pb-2.5 border-b-2 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'sql' ? 'text-[#123D32] border-[#16A36A]' : 'text-[#718078] border-transparent hover:text-[#182B26]'
+              activeTab === 'sql' ? 'text-[#14532D] border-[#166534]' : 'text-[#5E7A68] border-transparent hover:text-[#14532D]'
             }`}
           >
             <FileCode className="w-3.5 h-3.5" />
@@ -183,7 +183,7 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
           <button
             onClick={() => setActiveTab('credentials')}
             className={`pb-2.5 border-b-2 font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'credentials' ? 'text-[#123D32] border-[#16A36A]' : 'text-[#718078] border-transparent hover:text-[#182B26]'
+              activeTab === 'credentials' ? 'text-[#14532D] border-[#166534]' : 'text-[#5E7A68] border-transparent hover:text-[#14532D]'
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -202,30 +202,30 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 return (
                   <div
                     key={tableName}
-                    className="p-3 bg-[#F7FAF8] border border-[#E1EBE5] rounded-xl flex items-center justify-between gap-3 hover:border-[#16A36A]/40 transition-colors"
+                    className="p-3 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl flex items-center justify-between gap-3 hover:border-[#166534]/40 transition-colors"
                   >
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono font-bold text-[#182B26]">public.{tableName}</span>
+                        <span className="font-mono font-bold text-[#14532D]">public.{tableName}</span>
                         <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-semibold ${
-                          exists ? 'bg-[#B9F5D0]/60 text-[#123D32] border border-[#16A36A]/30' : 'bg-amber-50 text-amber-800 border border-amber-200'
+                          exists ? 'bg-[#D1FAE5]/60 text-[#14532D] border border-[#166534]/30' : 'bg-amber-50 text-amber-800 border border-amber-200'
                         }`}>
                           {exists ? 'Ready & Active' : 'Needs SQL Migration'}
                         </span>
                         {exists && (
-                          <span className="text-[10px] font-mono text-[#718078] tabular-nums">
+                          <span className="text-[10px] font-mono text-[#5E7A68] tabular-nums">
                             ({report?.count ?? 0} rows)
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-[#718078] leading-relaxed">
+                      <p className="text-[11px] text-[#5E7A68] leading-relaxed">
                         {tableDescriptions[tableName]}
                       </p>
                     </div>
 
                     <div className="shrink-0">
                       {exists ? (
-                        <CheckCircle2 className="w-4 h-4 text-[#16A36A]" />
+                        <CheckCircle2 className="w-4 h-4 text-[#166534]" />
                       ) : (
                         <AlertTriangle className="w-4 h-4 text-amber-500" />
                       )}
@@ -236,27 +236,27 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
             </div>
 
             {syncResult && (
-              <div className="p-3 bg-[#B9F5D0]/30 border border-[#16A36A]/30 rounded-xl text-[#123D32] font-medium text-xs mt-3">
+              <div className="p-3 bg-[#D1FAE5]/30 border border-[#166534]/30 rounded-xl text-[#14532D] font-medium text-xs mt-3">
                 {syncResult}
               </div>
             )}
 
-            <div className="pt-3 border-t border-[#E1EBE5] flex flex-wrap gap-2">
+            <div className="pt-3 border-t border-[#D5E3D8] flex flex-wrap gap-2">
               <button
                 onClick={handleSyncAll}
                 disabled={isSyncing}
-                className="px-4 py-2 bg-[#123D32] hover:bg-[#0D2E25] text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 bg-[#14532D] hover:bg-[#0F3D22] text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
               >
-                <Server className="w-3.5 h-3.5 text-[#B9F5D0]" />
+                <Server className="w-3.5 h-3.5 text-[#D1FAE5]" />
                 <span>{isSyncing ? 'Syncing...' : 'Push All Local Records to Supabase'}</span>
               </button>
 
               <button
                 onClick={handlePullFromSupabase}
                 disabled={isSyncing}
-                className="px-4 py-2 bg-white hover:bg-[#F7FAF8] text-[#182B26] border border-[#DCE6E0] rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 bg-white hover:bg-[#F8FAF7] text-[#14532D] border border-[#D5E3D8] rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-[#16A36A]" />
+                <RefreshCw className="w-3.5 h-3.5 text-[#166534]" />
                 <span>Pull Live Supabase Cloud Records</span>
               </button>
             </div>
@@ -268,17 +268,17 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
           <div className="overflow-y-auto space-y-3 py-4 flex-1 text-xs">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <span className="font-semibold text-[#182B26] text-xs block">
+                <span className="font-semibold text-[#14532D] text-xs block">
                   Complete 7-Table PostgreSQL Schema
                 </span>
-                <span className="text-[11px] text-[#718078]">
+                <span className="text-[11px] text-[#5E7A68]">
                   Creates tables, RLS policies, indexes, and initial seed data for immediate use.
                 </span>
               </div>
 
               <button
                 onClick={handleCopySql}
-                className="px-3.5 py-1.5 bg-[#16A36A] hover:bg-[#128757] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm shrink-0 cursor-pointer"
+                className="px-3.5 py-1.5 bg-[#166534] hover:bg-[#15803D] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm shrink-0 cursor-pointer"
               >
                 {copiedSql ? (
                   <>
@@ -295,7 +295,7 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
             </div>
 
             <div className="relative">
-              <pre className="p-4 bg-[#123D32] border border-[#1D5446] rounded-xl font-mono text-[11px] text-[#E6F4EC] overflow-x-auto max-h-56 leading-relaxed selection:bg-[#16A36A]/40">
+              <pre className="p-4 bg-[#14532D] border border-[#15803D] rounded-xl font-mono text-[11px] text-[#E6F4EC] overflow-x-auto max-h-56 leading-relaxed selection:bg-[#166534]/40">
                 {SUPABASE_FULL_SQL}
               </pre>
             </div>
@@ -305,7 +305,7 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 href={`https://supabase.com/dashboard/project/${SUPABASE_PROJECT_ID}/sql`}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center gap-1.5 text-[#16A36A] hover:underline font-mono text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 text-[#166534] hover:underline font-mono text-xs font-semibold"
               >
                 <span>Open Supabase SQL Editor</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -315,7 +315,7 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 href={`https://supabase.com/dashboard/project/${SUPABASE_PROJECT_ID}/editor`}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center gap-1.5 text-[#123D32] hover:underline font-mono text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 text-[#14532D] hover:underline font-mono text-xs font-semibold"
               >
                 <span>View Supabase Table Editor</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -327,27 +327,27 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* Tab 3: Credentials */}
         {activeTab === 'credentials' && (
           <div className="overflow-y-auto space-y-4 py-4 flex-1 text-xs">
-            <div className="p-4 bg-[#F7FAF8] border border-[#E1EBE5] rounded-xl space-y-3 font-mono">
-              <div className="flex justify-between items-center text-[#718078]">
+            <div className="p-4 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl space-y-3 font-mono">
+              <div className="flex justify-between items-center text-[#5E7A68]">
                 <span>Project ID:</span>
-                <span className="text-[#16A36A] font-bold">{SUPABASE_PROJECT_ID}</span>
+                <span className="text-[#166534] font-bold">{SUPABASE_PROJECT_ID}</span>
               </div>
-              <div className="flex justify-between items-center text-[#718078]">
+              <div className="flex justify-between items-center text-[#5E7A68]">
                 <span>REST URL:</span>
-                <span className="text-[#182B26]">{SUPABASE_URL}</span>
+                <span className="text-[#14532D]">{SUPABASE_URL}</span>
               </div>
-              <div className="flex justify-between items-center text-[#718078]">
+              <div className="flex justify-between items-center text-[#5E7A68]">
                 <span>Publishable Anon Key:</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[#182B26] truncate max-w-[220px]">
+                  <span className="text-[#14532D] truncate max-w-[220px]">
                     {SUPABASE_ANON_KEY.substring(0, 18)}...
                   </span>
                   <button
                     onClick={handleCopyKey}
-                    className="p-1 hover:text-[#123D32] text-[#718078] cursor-pointer"
+                    className="p-1 hover:text-[#14532D] text-[#5E7A68] cursor-pointer"
                     title="Copy Key"
                   >
-                    {copiedKey ? <Check className="w-3.5 h-3.5 text-[#16A36A]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedKey ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
                 </div>
               </div>
@@ -356,10 +356,10 @@ export const SupabaseStatusModal: React.FC<Props> = ({ isOpen, onClose }) => {
         )}
 
         {/* Footer */}
-        <div className="pt-4 border-t border-[#E1EBE5] flex justify-end">
+        <div className="pt-4 border-t border-[#D5E3D8] flex justify-end">
           <button
             onClick={onClose}
-            className="px-5 py-2 bg-[#16A36A] hover:bg-[#128757] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+            className="px-5 py-2 bg-[#166534] hover:bg-[#15803D] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
           >
             Close
           </button>

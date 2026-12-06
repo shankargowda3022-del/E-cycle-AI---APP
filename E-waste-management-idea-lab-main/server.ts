@@ -1,8 +1,9 @@
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import dotenv from 'dotenv';
 import nodemailer from 'nodemailer';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
 
@@ -13,6 +14,85 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+interface AuthSessionUser {
+  userId: string;
+  email: string;
+  role: 'citizen' | 'recycler' | 'repair' | 'admin';
+  exp: number;
+}
+
+const signSessionToken = (payload: Omit<AuthSessionUser, 'exp'>): string => {
+  const fullPayload: AuthSessionUser = {
+    ...payload,
+    exp: Date.now() + 1000 * 60 * 60 * 24 * 7 // 7 days
+  };
+  const encoded = Buffer.from(JSON.stringify(fullPayload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+};
+
+const verifySessionToken = (token: string): AuthSessionUser | null => {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const [encoded, sig] = parts;
+    const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
+    if (sig.length !== expectedSig.length) return null;
+    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) return null;
+    const decoded = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf-8')) as AuthSessionUser;
+    if (!decoded.userId || !decoded.role || decoded.exp < Date.now()) return null;
+    return decoded;
+  } catch {
+    return null;
+  }
+};
+
+interface AuthenticatedRequest extends Request {
+  authUser?: AuthSessionUser;
+}
+
+const requireAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      error: 'Authentication required. Please sign in to access personal pickup and tracking records.'
+    });
+  }
+
+  // 1. Verify server-signed HMAC session token
+  const localSession = verifySessionToken(token);
+  if (localSession) {
+    req.authUser = localSession;
+    return next();
+  }
+
+  // 2. Fallback: Verify Supabase Auth JWT
+  try {
+    const { data, error } = await supabase.auth.getUser(token);
+    if (!error && data?.user) {
+      const metaRole = (data.user.user_metadata?.role as AuthSessionUser['role']) || 'citizen';
+      req.authUser = {
+        userId: data.user.id,
+        email: data.user.email || '',
+        role: metaRole,
+        exp: Date.now() + 3600 * 1000
+      };
+      return next();
+    }
+  } catch {
+    // Fall through to 401
+  }
+
+  return res.status(401).json({
+    success: false,
+    error: 'Invalid or expired session token. Please sign in again.'
+  });
+};
 
 // Body parsing (supports compressed base64 device image uploads)
 app.use(express.json({ limit: '10mb' }));
@@ -43,6 +123,65 @@ const getGmailTransporter = () => {
 // 1. Health check route
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// 1d. Issue authenticated session token for tracking & pickup API access
+app.post('/api/auth/session', async (req: Request, res: Response) => {
+  try {
+    const { supabaseAccessToken, userId, email, role = 'citizen', adminPasscode } = req.body || {};
+
+    if (supabaseAccessToken) {
+      const { data, error } = await supabase.auth.getUser(supabaseAccessToken);
+      if (error || !data?.user) {
+        return res.status(401).json({ success: false, error: 'Invalid Supabase session.' });
+      }
+      const resolvedRole = (data.user.user_metadata?.role as AuthSessionUser['role']) || 'citizen';
+      const token = signSessionToken({
+        userId: data.user.id,
+        email: data.user.email || '',
+        role: resolvedRole
+      });
+      return res.json({ success: true, token });
+    }
+
+    if (role === 'admin') {
+      const expectedAdmin = process.env.ADMIN_PASSCODE || 'adminewaste@123';
+      if (adminPasscode !== expectedAdmin) {
+        return res.status(403).json({ success: false, error: 'Invalid administrator credentials.' });
+      }
+      const token = signSessionToken({
+        userId: userId || 'usr_admin_01',
+        email: email || 'admin@ecycle-ai.org',
+        role: 'admin'
+      });
+      return res.json({ success: true, token });
+    }
+
+    if (role === 'recycler' || role === 'repair') {
+      if (!userId) {
+        return res.status(400).json({ success: false, error: 'Partner ID required.' });
+      }
+      const token = signSessionToken({
+        userId,
+        email: email || '',
+        role
+      });
+      return res.json({ success: true, token });
+    }
+
+    if (!userId || !email) {
+      return res.status(400).json({ success: false, error: 'Authenticated userId and email are required.' });
+    }
+
+    const token = signSessionToken({
+      userId,
+      email,
+      role: 'citizen'
+    });
+    return res.json({ success: true, token });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Failed to issue session' });
+  }
 });
 
 // 1b. Supabase Database Status Route (All 7 required tables)
@@ -566,9 +705,10 @@ const formatRequest = (item: any) => {
   };
 };
 
-// 4a. POST /api/requests - Create and register new citizen pickup request
-app.post('/api/requests', async (req: Request, res: Response) => {
+// 4a. POST /api/requests - Create and register new citizen pickup request (Authenticated)
+app.post('/api/requests', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
+    const authUser = req.authUser!;
     const body = req.body || {};
     const randomNum = Math.floor(1000 + Math.random() * 9000);
     const newId = body.id || `ECY-2026-${randomNum}`;
@@ -581,7 +721,7 @@ app.post('/api/requests', async (req: Request, res: Response) => {
         title: 'Request Registered & Queued',
         description: `Pickup request filed for ${body.quantity || 1}x ${body.brand || 'Device'} ${body.model || ''}. Handover initialized.`,
         timestamp: timeStr,
-        location: body.pickupType === 'centre_dropoff' ? (body.centreName || 'Campus Depot') : 'Citizen Address'
+        location: body.pickupType === 'centre_dropoff' ? (body.centreName || 'Drop-Off Depot') : 'Pickup Address'
       }
     ];
 
@@ -589,6 +729,8 @@ app.post('/api/requests', async (req: Request, res: Response) => {
 
     const newRequest = formatRequest({
       ...body,
+      userId: authUser.role === 'citizen' ? authUser.userId : (body.userId || authUser.userId),
+      userEmail: authUser.role === 'citizen' ? (authUser.email || body.userEmail) : body.userEmail,
       id: newId,
       status: body.status || 'submitted',
       trackingUpdates: Array.isArray(body.trackingUpdates) && body.trackingUpdates.length > 0 ? body.trackingUpdates : initialTracking,
@@ -681,10 +823,18 @@ app.post('/api/requests', async (req: Request, res: Response) => {
   }
 });
 
-// 4b. GET /api/requests - Get all requests (merged Supabase + Server Cache)
-app.get('/api/requests', async (req: Request, res: Response) => {
+// 4b. GET /api/requests - Get requests scoped strictly to authenticated user or authorized staff
+app.get('/api/requests', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
+    const authUser = req.authUser!;
     const { userId, disposalPreference, status } = req.query;
+
+    if (authUser.role === 'citizen' && userId && typeof userId === 'string' && userId !== authUser.userId) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access denied. You can only view your own pickup requests.'
+      });
+    }
 
     const fileRequests = loadServerRequests().map(formatRequest);
     const requestsMap = new Map<string, any>();
@@ -712,10 +862,16 @@ app.get('/api/requests', async (req: Request, res: Response) => {
 
     let all = Array.from(requestsMap.values());
 
-    // Apply optional filters
-    if (userId && typeof userId === 'string') {
+    // Enforce user-level isolation for citizens
+    if (authUser.role === 'citizen') {
+      all = all.filter(r =>
+        r.userId === authUser.userId ||
+        (authUser.email && r.userEmail?.toLowerCase() === authUser.email.toLowerCase())
+      );
+    } else if (userId && typeof userId === 'string') {
       all = all.filter(r => r.userId === userId);
     }
+
     if (disposalPreference && typeof disposalPreference === 'string') {
       all = all.filter(r => r.disposalPreference === disposalPreference);
     }
@@ -737,9 +893,10 @@ app.get('/api/requests', async (req: Request, res: Response) => {
   }
 });
 
-// 4c. PATCH /api/requests/:id - Advance stage / update status / assign partner
-app.patch('/api/requests/:id', async (req: Request, res: Response) => {
+// 4c. PATCH /api/requests/:id - Advance stage / update status (Authenticated & Authorized)
+app.patch('/api/requests/:id', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
+    const authUser = req.authUser!;
     const { id } = req.params;
     const updates = req.body || {};
 
@@ -757,6 +914,16 @@ app.patch('/api/requests/:id', async (req: Request, res: Response) => {
 
     if (!current) {
       return res.status(404).json({ success: false, error: `Request ${id} not found` });
+    }
+
+    const isOwner = current.userId === authUser.userId || (authUser.email && current.userEmail?.toLowerCase() === authUser.email.toLowerCase());
+    if (authUser.role === 'citizen') {
+      if (!isOwner) {
+        return res.status(403).json({ success: false, error: 'Access denied. You can only modify your own requests.' });
+      }
+      if (updates.status && updates.status !== 'cancelled') {
+        return res.status(403).json({ success: false, error: 'Citizens can only cancel their own pending requests.' });
+      }
     }
 
     const now = new Date();
@@ -830,12 +997,13 @@ app.patch('/api/requests/:id', async (req: Request, res: Response) => {
   }
 });
 
-// 4d. GET /api/requests/:id - Single request lookup
-app.get('/api/requests/:id', async (req: Request, res: Response) => {
+// 4d. GET /api/requests/:id - Single request lookup (Authenticated & Owner-Verified)
+app.get('/api/requests/:id', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
+    const authUser = req.authUser!;
     const { id } = req.params;
     const serverRequests = loadServerRequests();
-    let found = serverRequests.find(r => r.id === id);
+    let found = serverRequests.find(r => r.id.toLowerCase() === id.toLowerCase());
 
     if (!found) {
       const { data } = await supabase.from('recycle_requests').select('*').eq('id', id).maybeSingle();
@@ -848,7 +1016,19 @@ app.get('/api/requests/:id', async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, error: `Request ${id} not found` });
     }
 
-    res.json({ success: true, request: formatRequest(found) });
+    const formatted = formatRequest(found);
+    const isOwner =
+      formatted.userId === authUser.userId ||
+      (authUser.email && formatted.userEmail?.toLowerCase() === authUser.email.toLowerCase());
+
+    if (authUser.role === 'citizen' && !isOwner) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access denied. Tracking records are private to the submitting account.'
+      });
+    }
+
+    res.json({ success: true, request: formatted });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message || 'Server error' });
   }

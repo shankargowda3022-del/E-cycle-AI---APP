@@ -202,46 +202,50 @@ ALTER TABLE public.collection_centres ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.marketplace_listings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.impact_metrics ENABLE ROW LEVEL SECURITY;
 
--- Profiles: Allow read and upsert
-CREATE POLICY "Public Read Profiles" ON public.profiles FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "Public Upsert Profiles" ON public.profiles FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+-- Profiles: Authenticated users can only read/update their own profile
+CREATE POLICY "Authenticated Read Own Profile" ON public.profiles FOR SELECT TO authenticated USING (auth.uid()::text = id);
+CREATE POLICY "Authenticated Upsert Own Profile" ON public.profiles FOR ALL TO authenticated USING (auth.uid()::text = id) WITH CHECK (auth.uid()::text = id);
 
--- Users: Allow read and upsert
-CREATE POLICY "Public Read Users" ON public.users FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "Public Upsert Users" ON public.users FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+-- Users: Authenticated users can only read/update their own record
+CREATE POLICY "Authenticated Read Own User" ON public.users FOR SELECT TO authenticated USING (auth.uid()::text = id);
+CREATE POLICY "Authenticated Upsert Own User" ON public.users FOR ALL TO authenticated USING (auth.uid()::text = id) WITH CHECK (auth.uid()::text = id);
 
--- Recycle Requests: Full read, insert, update
-CREATE POLICY "Public Read Requests" ON public.recycle_requests FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "Public Insert Requests" ON public.recycle_requests FOR INSERT TO anon, authenticated WITH CHECK (true);
-CREATE POLICY "Public Update Requests" ON public.recycle_requests FOR UPDATE TO anon, authenticated USING (true);
+-- Recycle Requests: Strict owner-only access (no anonymous read)
+CREATE POLICY "Authenticated Read Own Requests" ON public.recycle_requests FOR SELECT TO authenticated USING (auth.uid()::text = user_id);
+CREATE POLICY "Authenticated Insert Own Requests" ON public.recycle_requests FOR INSERT TO authenticated WITH CHECK (auth.uid()::text = user_id);
+CREATE POLICY "Authenticated Update Own Requests" ON public.recycle_requests FOR UPDATE TO authenticated USING (auth.uid()::text = user_id);
 
--- Tracking Events: Full read & insert
-CREATE POLICY "Public Read Tracking" ON public.tracking_events FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "Public Insert Tracking" ON public.tracking_events FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+-- Tracking Events: Only accessible for requests owned by the authenticated user
+CREATE POLICY "Authenticated Read Own Tracking" ON public.tracking_events FOR SELECT TO authenticated USING (
+  EXISTS (SELECT 1 FROM public.recycle_requests r WHERE r.id = request_id AND r.user_id = auth.uid()::text)
+);
+CREATE POLICY "Authenticated Insert Own Tracking" ON public.tracking_events FOR INSERT TO authenticated WITH CHECK (
+  EXISTS (SELECT 1 FROM public.recycle_requests r WHERE r.id = request_id AND r.user_id = auth.uid()::text)
+);
 
--- Eco Transactions: Read and insert
-CREATE POLICY "Public Read Eco Transactions" ON public.eco_transactions FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "Public Insert Eco Transactions" ON public.eco_transactions FOR INSERT TO anon, authenticated WITH CHECK (true);
+-- Eco Transactions: Owner-only read/insert
+CREATE POLICY "Authenticated Read Own Transactions" ON public.eco_transactions FOR SELECT TO authenticated USING (auth.uid()::text = user_id);
+CREATE POLICY "Authenticated Insert Own Transactions" ON public.eco_transactions FOR INSERT TO authenticated WITH CHECK (auth.uid()::text = user_id);
 
--- Collection Centres: Read and insert/update
+-- Collection Centres: Public directory read, authenticated management
 CREATE POLICY "Public Read Centres" ON public.collection_centres FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "Public Manage Centres" ON public.collection_centres FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Authenticated Manage Centres" ON public.collection_centres FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
--- Marketplace Listings: Read and insert/update
+-- Marketplace Listings: Public read, authenticated management
 CREATE POLICY "Public Read Marketplace" ON public.marketplace_listings FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "Public Manage Marketplace" ON public.marketplace_listings FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Authenticated Manage Marketplace" ON public.marketplace_listings FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
--- Impact Metrics: Read and update
-CREATE POLICY "Public Read Impact" ON public.impact_metrics FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "Public Manage Impact" ON public.impact_metrics FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+-- Impact Metrics: Authenticated read/update only
+CREATE POLICY "Authenticated Read Impact" ON public.impact_metrics FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Authenticated Manage Impact" ON public.impact_metrics FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- ----------------------------------------------------------------------------
--- INITIAL SEED DATA
+-- INITIAL SEED DATA (Zero-baseline operational tables)
 -- ----------------------------------------------------------------------------
 
--- Seed Initial Impact Metrics
+-- Seed Zero-Baseline Impact Metrics (computed from real completed requests)
 INSERT INTO public.impact_metrics (id, devices_collected, kg_processed, ghg_avoided_kg, active_partners, gold_recovered_grams, copper_recovered_kg)
-VALUES ('global_stats', 4280, 12640.5, 34120.0, 18, 482.4, 2190.0)
+VALUES ('global_stats', 0, 0, 0, 0, 0, 0)
 ON CONFLICT (id) DO NOTHING;
 
 -- Seed Initial Profiles

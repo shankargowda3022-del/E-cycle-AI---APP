@@ -158,10 +158,10 @@ export const NotificationToast: React.FC<Props> = ({ currentUser, onViewTracking
             key={t.id}
             className={`pointer-events-auto p-4 rounded-2xl border shadow-[0_18px_38px_-10px_rgba(18,61,50,0.22)] backdrop-blur-md transition-all duration-300 animate-modal-in ${
               isCompleted
-                ? 'bg-white/95 border-[#16A36A] ring-1 ring-[#16A36A]/25'
+                ? 'bg-white/95 border-[#166534] ring-1 ring-[#166534]/25'
                 : isAssigned
                 ? 'bg-white/95 border-blue-500/60 ring-1 ring-blue-500/20'
-                : 'bg-white/95 border-[#DCE6E0]'
+                : 'bg-white/95 border-[#D5E3D8]'
             }`}
           >
             {/* Header info */}
@@ -170,35 +170,35 @@ export const NotificationToast: React.FC<Props> = ({ currentUser, onViewTracking
                 <div
                   className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border ${
                     isCompleted
-                      ? 'bg-[#B9F5D0]/50 text-[#123D32] border-[#16A36A]/30'
+                      ? 'bg-[#D1FAE5]/50 text-[#14532D] border-[#166534]/30'
                       : isAssigned
                       ? 'bg-blue-50 text-blue-600 border-blue-200'
                       : isCollected
                       ? 'bg-cyan-50 text-cyan-600 border-cyan-200'
-                      : 'bg-[#F7FAF8] text-[#16A36A] border-[#DCE6E0]'
+                      : 'bg-[#F8FAF7] text-[#166534] border-[#D5E3D8]'
                   }`}
                 >
                   {isCompleted ? (
-                    <Award className="w-4 h-4 text-[#16A36A]" />
+                    <Award className="w-4 h-4 text-[#166534]" />
                   ) : isAssigned ? (
                     <Wrench className="w-4 h-4 text-blue-600" />
                   ) : isCollected ? (
                     <Truck className="w-4 h-4 text-cyan-600" />
                   ) : (
-                    <Bell className="w-4 h-4 text-[#16A36A]" />
+                    <Bell className="w-4 h-4 text-[#166534]" />
                   )}
                 </div>
 
                 <div>
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#718078] flex items-center gap-1.5">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#5E7A68] flex items-center gap-1.5">
                     <span>{stageInfo ? stageInfo.label : 'Citizen Notification'}</span>
                     {t.stageNumber && (
-                      <span className="text-[#16A36A] font-bold tabular-nums">
+                      <span className="text-[#166534] font-bold tabular-nums">
                         ({t.stageNumber}/7)
                       </span>
                     )}
                   </div>
-                  <h4 className="text-xs font-bold text-[#182B26] leading-snug mt-0.5">
+                  <h4 className="text-xs font-bold text-[#14532D] leading-snug mt-0.5">
                     {t.notification.title}
                   </h4>
                 </div>
@@ -206,7 +206,7 @@ export const NotificationToast: React.FC<Props> = ({ currentUser, onViewTracking
 
               <button
                 onClick={() => handleDismiss(t.id)}
-                className="text-[#718078] hover:text-[#182B26] p-1 rounded-lg hover:bg-[#F7FAF8] transition-colors cursor-pointer"
+                className="text-[#5E7A68] hover:text-[#14532D] p-1 rounded-lg hover:bg-[#F8FAF7] transition-colors cursor-pointer"
                 title="Dismiss"
               >
                 <X className="w-3.5 h-3.5" />
@@ -214,28 +214,28 @@ export const NotificationToast: React.FC<Props> = ({ currentUser, onViewTracking
             </div>
 
             {/* Message Body */}
-            <p className="text-xs text-[#53635B] mt-2.5 leading-relaxed">
+            <p className="text-xs text-[#3A5A46] mt-2.5 leading-relaxed">
               {t.notification.message}
             </p>
 
             {/* Stage Progress Mini-Tracker (7 Dots) */}
             {stageInfo && (
-              <div className="mt-3 pt-2.5 border-t border-[#E1EBE5] flex items-center justify-between gap-1">
+              <div className="mt-3 pt-2.5 border-t border-[#D5E3D8] flex items-center justify-between gap-1">
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5, 6, 7].map(step => (
                     <div
                       key={step}
                       className={`h-1.5 rounded-full transition-all ${
                         step <= stageInfo.num
-                          ? 'w-4 bg-[#16A36A]'
-                          : 'w-2 bg-[#DCE6E0]'
+                          ? 'w-4 bg-[#166534]'
+                          : 'w-2 bg-[#D5E3D8]'
                       }`}
                       title={`Step ${step}`}
                     />
                   ))}
                 </div>
 
-                <span className="text-[10px] font-mono text-[#718078] tabular-nums">
+                <span className="text-[10px] font-mono text-[#5E7A68] tabular-nums">
                   {stageInfo.num === 7 ? 'Complete' : `Step ${stageInfo.num} of 7`}
                 </span>
               </div>
@@ -246,13 +246,13 @@ export const NotificationToast: React.FC<Props> = ({ currentUser, onViewTracking
               <div className="mt-3 flex items-center justify-between gap-2">
                 <button
                   onClick={() => handleTrackClick(t)}
-                  className="px-3 py-1.5 bg-[#16A36A] hover:bg-[#128757] text-white rounded-xl text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors"
+                  className="px-3 py-1.5 bg-[#166534] hover:bg-[#15803D] text-white rounded-xl text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors"
                 >
                   <span>Track Live Handover</span>
                   <ArrowRight className="w-3 h-3" />
                 </button>
 
-                <span className="text-[10px] font-mono text-[#718078] tabular-nums">
+                <span className="text-[10px] font-mono text-[#5E7A68] tabular-nums">
                   {t.notification.timestamp}
                 </span>
               </div>

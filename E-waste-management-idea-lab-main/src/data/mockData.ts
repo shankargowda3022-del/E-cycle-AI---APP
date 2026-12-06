@@ -492,75 +492,84 @@ export const INITIAL_VERIFICATION_APPLICATIONS: PartnerVerificationApplication[]
 ];
 
 export const CATEGORY_DETAILS: Record<string, {
-  avgWeightKg: number;
-  co2SavingsPerUnitKg: number;
-  typicalGoldMg: number;
-  typicalCopperGrams: number;
+  acceptedTypes: string;
+  collectionInfo: string;
+  repairPossibilities: string;
+  recyclingProcess: string;
+  safetyPrecautions: string;
   hazardousElements: string[];
   recommendedAction: string;
 }> = {
   'Laptops': {
-    avgWeightKg: 2.1,
-    co2SavingsPerUnitKg: 38.4,
-    typicalGoldMg: 220,
-    typicalCopperGrams: 500,
-    hazardousElements: ['Lithium-Ion electrolyte', 'Lead solder (older models)', 'BFRs (Brominated Flame Retardants)'],
-    recommendedAction: 'Diagnostics first. If CPU >= 8th Gen, SSD/RAM upgrade or educational donation is 10x better than shredding.'
+    acceptedTypes: 'Consumer notebooks, business laptops, workstations, Chromebooks, and compatible power adapters.',
+    collectionInfo: 'Available for scheduled doorstep pickup or campus drop-off. Pack loosely in a padded box or sleeve; include the charger if available.',
+    repairPossibilities: 'Units with intact motherboards and displays are evaluated for SSD upgrades, RAM expansion, battery replacement, or thermal servicing.',
+    recyclingProcess: 'Non-repairable units are dismantled to separate batteries, aluminum/plastic enclosures, display panels, and circuit boards for specialized material recovery.',
+    safetyPrecautions: 'Back up personal files and sign out of device accounts before collection. If the battery is swollen, do not compress the chassis and mark it as hazardous.',
+    hazardousElements: ['Lithium-ion battery cells', 'Display backlight components', 'Lead-bearing solder in legacy boards'],
+    recommendedAction: 'Evaluate for repair or refurbishment first; route non-functional units to component separation and material recovery.'
   },
   'Smartphones & Tablets': {
-    avgWeightKg: 0.19,
-    co2SavingsPerUnitKg: 18.2,
-    typicalGoldMg: 35,
-    typicalCopperGrams: 16,
-    hazardousElements: ['Lithium cobalt oxide', 'Cobalt in cathode', 'Rare earth neodymium magnets'],
-    recommendedAction: 'Perform cryptographic factory reset. If screen intact, test for secondhand trade-in or reuse as IoT gateway.'
+    acceptedTypes: 'Smartphones, e-readers, tablets, styluses, and USB charging bricks or cables.',
+    collectionInfo: 'Accepted at all drop-off kiosks and via doorstep pickup. Remove SIM cards, microSD cards, and protective cases prior to handover.',
+    repairPossibilities: 'Devices with functional logic boards can be restored via screen replacement, charging-port cleaning, or battery swaps for community reuse.',
+    recyclingProcess: 'Batteries are safely isolated before separating glass assemblies, aluminum frames, and compact logic boards.',
+    safetyPrecautions: 'Perform a full factory reset and disable Activation Lock / Find My Device / Google FRP so devices can be legally refurbished. Tape over cracked glass.',
+    hazardousElements: ['Lithium-ion pouch cells', 'Cobalt & nickel cathodes', 'Fine glass shards on cracked screens'],
+    recommendedAction: 'Sign out of cloud accounts and reset device; intact hardware is prioritized for refurbishment.'
   },
   'Desktops & Servers': {
-    avgWeightKg: 8.5,
-    co2SavingsPerUnitKg: 110.0,
-    typicalGoldMg: 450,
-    typicalCopperGrams: 1200,
-    hazardousElements: ['Capacitors with toxic electrolytes', 'Lead solder', 'Beryllium copper springs'],
-    recommendedAction: 'Harvest RAM, PSU, heatsinks, and PCIe expansion cards. Shred chassis steel & copper coils for smelting.'
+    acceptedTypes: 'Tower PCs, all-in-one desktops, rack servers, workstations, power supplies, GPUs, and internal drives.',
+    collectionInfo: 'Recommended for scheduled pickup due to unit size and weight. Ensure loose side panels and internal cards are secured.',
+    repairPossibilities: 'Modular components—including RAM, power supplies, cooling fans, and storage drives—can be tested individually and reused.',
+    recyclingProcess: 'Steel and aluminum chassis are separated from power supplies, wiring harnesses, heatsinks, and motherboards for dedicated metal and board processing.',
+    safetyPrecautions: 'Wipe or physically remove storage drives containing sensitive data before collection. Do not open sealed power supply units due to high-voltage capacitors.',
+    hazardousElements: ['High-voltage PSU capacitors', 'CMOS coin-cell batteries', 'Legacy leaded solder'],
+    recommendedAction: 'Harvest working modular parts (RAM, drives, expansion cards) before routing remaining chassis and boards for recycling.'
   },
-  'Large Displays & TVs': {
-    avgWeightKg: 6.2,
-    co2SavingsPerUnitKg: 42.0,
-    typicalGoldMg: 40,
-    typicalCopperGrams: 350,
-    hazardousElements: ['Mercury backlight lamps (CCFL in legacy LCDs)', 'Cadmium quantum dots (some QLEDs)', 'Lead glass (CRTs)'],
-    recommendedAction: 'Careful de-pollution required. Never shatter LCD panel to prevent mercury/phosphor aerosol release.'
+  'Large Electronics': {
+    acceptedTypes: 'Computer monitors, televisions, printers, scanners, projectors, and audio-visual studio equipment.',
+    collectionInfo: 'Schedule a doorstep pickup for bulky items. Keep display panels upright and avoid stacking heavy items on top of screens.',
+    repairPossibilities: 'External power boards, stand mounts, and display controllers can often be repaired or salvaged for spare parts.',
+    recyclingProcess: 'Enclosures are opened to safely remove backlight assemblies, power boards, copper-bearing yokes/coils, and recyclable plastics or glass.',
+    safetyPrecautions: 'Handle screens carefully to prevent glass breakage or exposure to older backlight tubes. Remove ink/toner cartridges from printers before transport.',
+    hazardousElements: ['Legacy CCFL mercury backlights', 'CRT leaded glass', 'High-voltage display capacitors'],
+    recommendedAction: 'Transport upright without pressure on the screen; route to specialized display and large-equipment dismantling.'
   },
   'Lithium-Ion Batteries': {
-    avgWeightKg: 0.25,
-    co2SavingsPerUnitKg: 12.5,
-    typicalGoldMg: 0,
-    typicalCopperGrams: 45,
-    hazardousElements: ['Lithium hexafluorophosphate', 'Cobalt', 'Nickel', 'Flammable organic solvents'],
-    recommendedAction: 'CRITICAL HAZARD: Insulate exposed terminals with electrical tape. Store in vermiculite. Send to hydrometallurgical recycling.'
+    acceptedTypes: 'Removable laptop batteries, power banks, tool packs, and loose rechargeable lithium-ion cells.',
+    collectionInfo: 'Must be declared separately during pickup scheduling. Never place loose batteries in general recycling bins.',
+    repairPossibilities: 'Swollen or degraded cells cannot be safely reused and must be routed directly to battery recycling.',
+    recyclingProcess: 'Cells are discharged, stabilized, and sent to dedicated battery processors to recover lithium, cobalt, nickel, and copper.',
+    safetyPrecautions: 'Cover exposed metal terminals with non-conductive electrical tape. Place damaged or swollen batteries in a rigid, non-flammable container.',
+    hazardousElements: ['Flammable electrolyte', 'Lithium salts', 'Cobalt and nickel compounds'],
+    recommendedAction: 'Insulate terminals immediately and schedule dedicated hazardous-battery collection.'
   },
   'Audio & Wearables': {
-    avgWeightKg: 0.12,
-    co2SavingsPerUnitKg: 8.0,
-    typicalGoldMg: 15,
-    typicalCopperGrams: 22,
-    hazardousElements: ['Tiny coin-cell lithium batteries', 'Nickel plating'],
-    recommendedAction: 'Sanitize tips/pads. Test Bluetooth sync. If dead, recover neodymium magnets and gold-plated contacts.'
+    acceptedTypes: 'Headphones, wireless earbuds, smartwatches, fitness trackers, and portable Bluetooth speakers.',
+    collectionInfo: 'Accepted at campus drop-off kiosks and in bundled doorstep pickups.',
+    repairPossibilities: 'Over-ear headphones and speakers with replaceable cables or earpads can be cleaned and tested for reuse.',
+    recyclingProcess: 'Small lithium coin/pouch cells are extracted before processing speaker magnets, wiring, and miniature circuit boards.',
+    safetyPrecautions: 'Clean ear tips/pads before donating working audio gear. Do not crush devices containing sealed miniature lithium cells.',
+    hazardousElements: ['Sealed miniature lithium cells', 'Nickel-plated contacts'],
+    recommendedAction: 'Unpair from your account and drop off at any collection kiosk or include in a pickup.'
   },
   'PCBs & RAM': {
-    avgWeightKg: 0.35,
-    co2SavingsPerUnitKg: 24.0,
-    typicalGoldMg: 180,
-    typicalCopperGrams: 120,
-    hazardousElements: ['Lead solder', 'Antimony trioxide flame retardant'],
-    recommendedAction: 'High-value urban mining. Smelted by certified pyrometallurgical refiners to achieve 98% precious metal recovery.'
+    acceptedTypes: 'Loose motherboards, memory modules, graphics cards, network cards, and lab prototype boards.',
+    collectionInfo: 'Place loose boards in anti-static bags or cardboard sleeves to prevent sharp solder pins from puncturing packaging.',
+    repairPossibilities: 'Tested RAM sticks and expansion cards are ideal for upgrading older campus desktops and lab machines.',
+    recyclingProcess: 'Sorted by board grade and processed by specialized circuit-board refiners.',
+    safetyPrecautions: 'Handle boards by the edges to avoid sharp pins and wash hands after handling older lead-soldered boards.',
+    hazardousElements: ['Lead-based solder (pre-RoHS)', 'Brominated flame retardants'],
+    recommendedAction: 'Test working RAM and expansion cards for reuse; bundle damaged boards for specialized PCB processing.'
   },
   'Small Appliances': {
-    avgWeightKg: 2.8,
-    co2SavingsPerUnitKg: 22.0,
-    typicalGoldMg: 10,
-    typicalCopperGrams: 280,
-    hazardousElements: ['Plasticizers', 'Heating coils', 'Transformer oils'],
-    recommendedAction: 'Disassemble motor winding copper and steel core. Shred outer casing for high-grade polymer granulation.'
+    acceptedTypes: 'Kettles, toasters, desk fans, routers, modems, keyboards, mice, and power strips.',
+    collectionInfo: 'Empty any water reservoirs or crumb trays and coil power cords neatly before pickup.',
+    repairPossibilities: 'Mechanical switches, power cords, and external adapters are often straightforward to repair.',
+    recyclingProcess: 'Motor windings, copper cabling, steel parts, and recyclable plastics are separated mechanically.',
+    safetyPrecautions: 'Ensure appliances are completely dry, unplugged, and cooled down before packaging.',
+    hazardousElements: ['Heating element insulation', 'Internal capacitors'],
+    recommendedAction: 'Coil cables and bundle with other household or office electronics for scheduled collection.'
   }
 };

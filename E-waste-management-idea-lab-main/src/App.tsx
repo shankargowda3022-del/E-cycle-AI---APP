@@ -4,21 +4,23 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { User, PickupRequest, DisposalPreference } from './types';
-import { getStoredUser, calculatePlatformMetrics, syncRequestsWithSupabase, logoutCitizen, setStoredUser } from './services/storage';
+import { getStoredUser, syncRequestsWithSupabase, logoutCitizen, setStoredUser, issueApiSessionToken } from './services/storage';
 import { supabase, fetchUserProfileFromSupabase } from './services/supabase';
 
 // Layout
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
+import { MobileBottomNav } from './components/layout/MobileBottomNav';
 
 // Views
 import { Hero } from './components/home/Hero';
 import { HowItWorks } from './components/home/HowItWorks';
 import { AcceptedCategories } from './components/home/AcceptedCategories';
 import { RepairVsRecycle } from './components/home/RepairVsRecycle';
-import { SdgSection } from './components/home/SdgSection';
-import { TestimonialsFaq } from './components/home/TestimonialsFaq';
+import { DataSecuritySection } from './components/home/DataSecuritySection';
+import { AboutAndFaq } from './components/home/AboutAndFaq';
 import { TrackingView } from './components/tracking/TrackingView';
 import { EcoAiAssistant } from './components/assistant/EcoAiAssistant';
 import { CentresDirectory } from './components/centres/CentresDirectory';
@@ -36,8 +38,7 @@ import { AuthModal } from './components/auth/AuthModal';
 import { AuthPage } from './components/auth/AuthPage';
 import { SupabaseStatusModal } from './components/common/SupabaseStatusModal';
 
-// Interactive Cursor & Real-Time Chain-of-Custody Notifications
-import { InteractiveCursor } from './components/common/InteractiveCursor';
+// Real-Time Chain-of-Custody Notifications
 import { NotificationToast } from './components/common/NotificationToast';
 
 export default function App() {
@@ -49,7 +50,7 @@ export default function App() {
   const [activeReceiptRequest, setActiveReceiptRequest] = useState<PickupRequest | null>(null);
 
   // Deep linking props
-  const [trackingLookupId, setTrackingLookupId] = useState<string>('ECY-2026-8941');
+  const [trackingLookupId, setTrackingLookupId] = useState<string>('');
   const [prefilledCategory, setPrefilledCategory] = useState<string>('Laptops');
   const [prefilledCentreId, setPrefilledCentreId] = useState<string | undefined>(undefined);
   const [prefilledPreference, setPrefilledPreference] = useState<DisposalPreference>('recycle');
@@ -68,6 +69,10 @@ export default function App() {
     // Listen to Supabase Auth state changes (Google OAuth, magic links, email auth)
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session?.user) {
+        if (session.access_token) {
+          await issueApiSessionToken({ supabaseAccessToken: session.access_token });
+          syncRequestsWithSupabase().catch(() => {});
+        }
         const profile = await fetchUserProfileFromSupabase(session.user.id);
         if (profile) {
           setStoredUser(profile);
@@ -132,8 +137,13 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#F7FAF8] text-[#182B26] flex flex-col font-sans selection:bg-[#B9F5D0] selection:text-[#123D32] box-border">
-      
+    <div className="relative min-h-screen w-full max-w-full overflow-x-hidden liquid-canvas text-[#14532D] flex flex-col font-sans selection:bg-[#D1FAE5] selection:text-[#14532D] box-border">
+      {/* Subtle Ambient Luminous Orbs */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden -z-10" aria-hidden="true">
+        <div className="liquid-orb absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#A7C4A0]/35 blur-3xl" />
+        <div className="liquid-orb absolute top-1/3 -right-28 w-[28rem] h-[28rem] rounded-full bg-[#D1FAE5]/35 blur-3xl" />
+      </div>
+
       {/* Top Bar Navigation */}
       <Navbar
         currentUser={currentUser}
@@ -149,23 +159,30 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 w-full max-w-full overflow-x-hidden box-border">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          >
         
         {/* Tab 1: Home Overview */}
         {activeTab === 'home' && (
           <div>
             <Hero
               onOpenPickupModal={() => { setPrefilledCentreId(undefined); setPickupModalOpen(true); }}
-              onExploreCentres={() => { setActiveTab('centres'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              onTrackSearch={handleTrackSearch}
-              onOpenAssistant={() => { setActiveTab('assistant'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              onOpenRewards={() => { setActiveTab('rewards'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              onOpenAnalytics={() => { setActiveTab('analytics'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              onExploreProcess={() => {
+                const el = document.getElementById('how-it-works');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
             />
             <HowItWorks
               onOpenAssistant={() => { setActiveTab('assistant'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
               onExploreCentres={() => { setActiveTab('centres'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
               onExploreMarketplace={() => { setActiveTab('marketplace'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              onOpenRewards={() => { setActiveTab('rewards'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              onOpenTracking={() => { setActiveTab('track'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             />
             <AcceptedCategories
               onSelectCategoryForPickup={handleOpenPickupWithCategory}
@@ -177,8 +194,10 @@ export default function App() {
               onExploreMarketplace={() => { setActiveTab('marketplace'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
               onOpenAssistant={() => { setActiveTab('assistant'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             />
-            <SdgSection />
-            <TestimonialsFaq />
+            <DataSecuritySection
+              onOpenPrivacyHub={() => { setActiveTab('privacy'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            />
+            <AboutAndFaq />
           </div>
         )}
 
@@ -187,12 +206,14 @@ export default function App() {
           <CentresDirectory onSelectCentreForPickup={handleOpenPickupWithCentre} />
         )}
 
-        {/* Tab 3: Track E-Waste */}
+        {/* Tab 3: Track E-Waste (Authenticated Personal Tracking) */}
         {activeTab === 'track' && (
           <TrackingView
+            currentUser={currentUser}
             initialTrackingId={trackingLookupId}
             onOpenReceipt={(req) => setActiveReceiptRequest(req)}
             onOpenPickupModal={() => { setPrefilledCentreId(undefined); setPickupModalOpen(true); }}
+            onOpenAuthModal={() => setAuthModalOpen(true)}
           />
         )}
 
@@ -220,25 +241,9 @@ export default function App() {
           />
         )}
 
-        {/* Tab 7: UN SDG Alignment Deep-Dive */}
+        {/* Tab 7: Data Security & Responsible Disposal */}
         {activeTab === 'sdg' && (
-          <div>
-            <SdgSection />
-            <div className="py-12 bg-white border-b border-[#E1EBE5] text-center">
-              <div className="max-w-2xl mx-auto px-4 space-y-4">
-                <h3 className="text-xl font-bold text-[#182B26]">Join the Campus Circular Drive</h3>
-                <p className="text-xs text-[#718078]">
-                  Are you a student club, dormitory, or department? Register your unit for our upcoming Earth Day e-cleanout.
-                </p>
-                <button
-                  onClick={() => { setPrefilledCentreId(undefined); setPickupModalOpen(true); }}
-                  className="px-5 py-2.5 bg-[#16A36A] hover:bg-[#128757] text-white font-semibold rounded-xl text-xs shadow-sm transition-colors cursor-pointer"
-                >
-                  Schedule Department E-Waste Pickup
-                </button>
-              </div>
-            </div>
-          </div>
+          <DataPrivacyHub />
         )}
 
         {/* Tab 8: Data Privacy & Safety */}
@@ -295,6 +300,8 @@ export default function App() {
           />
         )}
 
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* Footer */}
@@ -304,6 +311,15 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onOpenPickupModal={() => handleOpenPickupModal('recycle')}
+      />
+
+      {/* Mobile App-Style Glass Bottom Bar */}
+      <MobileBottomNav
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        onOpenPickupModal={() => handleOpenPickupModal('recycle')}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
+        currentUser={currentUser}
       />
 
       {/* Global Modals */}
@@ -335,9 +351,6 @@ export default function App() {
         isOpen={supabaseModalOpen}
         onClose={() => setSupabaseModalOpen(false)}
       />
-
-      {/* Interactive Cursor with Trail and Physics */}
-      <InteractiveCursor />
 
       {/* Real-time Notification Toasts for Every Step */}
       <NotificationToast

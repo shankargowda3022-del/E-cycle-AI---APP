@@ -166,23 +166,23 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
   };
 
   return (
-    <section className="w-full py-8 sm:py-16 bg-[#F7FAF8] eco-mesh-bg min-h-screen flex flex-col items-center justify-start relative z-10 overflow-x-hidden box-border px-4 sm:px-6">
+    <section className="w-full py-8 sm:py-16 bg-[#F8FAF7] eco-mesh-bg min-h-screen flex flex-col items-center justify-start relative z-10 overflow-x-hidden box-border px-4 sm:px-6">
       
       {/* Subtle Ambient Accent */}
-      <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[560px] h-[260px] bg-[#B9F5D0]/35 blur-[120px] pointer-events-none -z-10" />
+      <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[560px] h-[260px] bg-[#D1FAE5]/35 blur-[120px] pointer-events-none -z-10" />
 
       <div className="w-full max-w-lg space-y-6">
         
         {/* Page Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#B9F5D0]/50 border border-[#16A36A]/30 text-[#123D32] font-mono text-xs font-semibold">
-            <Recycle className="w-3.5 h-3.5 text-[#16A36A]" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D1FAE5]/50 border border-[#166534]/30 text-[#14532D] font-mono text-xs font-semibold">
+            <Recycle className="w-3.5 h-3.5 text-[#166534]" />
             <span>Citizen E-Waste Access</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#182B26] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#14532D] tracking-tight">
             {authMode === 'login' ? 'Citizen Sign In' : 'Create Citizen Account'}
           </h1>
-          <p className="text-xs sm:text-sm text-[#718078] max-w-md mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#5E7A68] max-w-md mx-auto leading-relaxed">
             {authMode === 'login'
               ? 'Sign in with Google or your email and password to submit recycle requests, track pickups, and manage your eco-points.'
               : 'Register your details to request e-waste pickups and earn verified eco-rewards.'}
@@ -190,7 +190,7 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
         </div>
 
         {/* Card Container */}
-        <div className="bg-white border border-[#DCE6E0] rounded-2xl shadow-lg p-6 sm:p-8 space-y-5">
+        <div className="bg-white border border-[#D5E3D8] rounded-2xl shadow-lg p-6 sm:p-8 space-y-5">
           
           {/* Google One-Click OAuth Button */}
           <div>
@@ -198,7 +198,7 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
               type="button"
               onClick={handleGoogleSignIn}
               disabled={isLoading}
-              className="w-full py-3 px-4 bg-[#F7FAF8] hover:bg-[#EDF5F0] border border-[#DCE6E0] hover:border-[#16A36A]/50 text-[#182B26] font-semibold rounded-xl text-xs flex items-center justify-center gap-3 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+              className="w-full py-3 px-4 bg-[#F8FAF7] hover:bg-[#EDF5F0] border border-[#D5E3D8] hover:border-[#166534]/50 text-[#14532D] font-semibold rounded-xl text-xs flex items-center justify-center gap-3 transition-all cursor-pointer shadow-xs disabled:opacity-50"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path
@@ -223,16 +223,16 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
 
             <div className="relative my-4">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-[#E1EBE5]" />
+                <div className="w-full border-t border-[#D5E3D8]" />
               </div>
               <div className="relative flex justify-center text-[10px] uppercase font-mono">
-                <span className="bg-white px-2 text-[#718078]">Or continue with email</span>
+                <span className="bg-white px-2 text-[#5E7A68]">Or continue with email</span>
               </div>
             </div>
           </div>
 
           {/* Mode Switcher */}
-          <div className="grid grid-cols-2 gap-1 p-1 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-xs font-mono">
+          <div className="grid grid-cols-2 gap-1 p-1 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-xs font-mono">
             <button
               type="button"
               onClick={() => {
@@ -242,8 +242,8 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
               }}
               className={`py-2 rounded-lg font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                 authMode === 'login'
-                  ? 'bg-[#16A36A] text-white shadow-sm'
-                  : 'text-[#718078] hover:text-[#182B26]'
+                  ? 'bg-[#166534] text-white shadow-sm'
+                  : 'text-[#5E7A68] hover:text-[#14532D]'
               }`}
             >
               <LogIn className="w-3.5 h-3.5" />
@@ -259,8 +259,8 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
               }}
               className={`py-2 rounded-lg font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                 authMode === 'register'
-                  ? 'bg-[#16A36A] text-white shadow-sm'
-                  : 'text-[#718078] hover:text-[#182B26]'
+                  ? 'bg-[#166534] text-white shadow-sm'
+                  : 'text-[#5E7A68] hover:text-[#14532D]'
               }`}
             >
               <UserPlus className="w-3.5 h-3.5" />
@@ -277,8 +277,8 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
           )}
 
           {successMessage && (
-            <div className="p-3 bg-[#B9F5D0]/35 border border-[#16A36A]/40 rounded-xl text-[#123D32] text-xs flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#16A36A] shrink-0" />
+            <div className="p-3 bg-[#D1FAE5]/35 border border-[#166534]/40 rounded-xl text-[#14532D] text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#166534] shrink-0" />
               <span>{successMessage}</span>
             </div>
           )}
@@ -287,7 +287,7 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
           {authMode === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4 text-xs">
               <div>
-                <label className="block text-[#182B26] font-semibold mb-1">
+                <label className="block text-[#14532D] font-semibold mb-1">
                   Registered Email or Username <span className="text-red-600">*</span>
                 </label>
                 <div className="relative">
@@ -297,13 +297,13 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
                     value={nameOrEmail}
                     onChange={(e) => setNameOrEmail(e.target.value)}
                     placeholder="e.g. alex.rivera@university.edu"
-                    className="w-full px-3.5 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white font-mono text-xs"
+                    className="w-full px-3.5 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono text-xs"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[#182B26] font-semibold mb-1">
+                <label className="block text-[#14532D] font-semibold mb-1">
                   Password <span className="text-red-600">*</span>
                 </label>
                 <div className="relative">
@@ -313,12 +313,12 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full pl-3.5 pr-10 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white font-mono text-xs"
+                    className="w-full pl-3.5 pr-10 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#718078] hover:text-[#182B26] cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5E7A68] hover:text-[#14532D] cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -328,7 +328,7 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 bg-[#16A36A] hover:bg-[#128757] disabled:opacity-50 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all mt-3"
+                className="w-full py-3 bg-[#166534] hover:bg-[#15803D] disabled:opacity-50 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all mt-3"
               >
                 {isLoading ? (
                   <span>Signing In...</span>
@@ -340,7 +340,7 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
                 )}
               </button>
 
-              <div className="text-center pt-2 text-[#718078] text-xs font-mono">
+              <div className="text-center pt-2 text-[#5E7A68] text-xs font-mono">
                 New citizen?{' '}
                 <button
                   type="button"
@@ -348,7 +348,7 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
                     setAuthMode('register');
                     setErrorMessage('');
                   }}
-                  className="text-[#16A36A] hover:underline font-semibold cursor-pointer"
+                  className="text-[#166534] hover:underline font-semibold cursor-pointer"
                 >
                   Create an account here
                 </button>
@@ -358,8 +358,8 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
             /* REGISTER FORM */
             <form onSubmit={handleRegister} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-[#182B26] font-semibold mb-1 flex items-center gap-1">
-                  <UserIcon className="w-3.5 h-3.5 text-[#718078]" />
+                <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1">
+                  <UserIcon className="w-3.5 h-3.5 text-[#5E7A68]" />
                   <span>Full Name <span className="text-red-600">*</span></span>
                 </label>
                 <input
@@ -368,14 +368,14 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Deekshitha Gowda"
-                  className="w-full px-3.5 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white text-xs"
+                  className="w-full px-3.5 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white text-xs"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[#182B26] font-semibold mb-1 flex items-center gap-1">
-                    <Mail className="w-3.5 h-3.5 text-[#718078]" />
+                  <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1">
+                    <Mail className="w-3.5 h-3.5 text-[#5E7A68]" />
                     <span>Email Address <span className="text-red-600">*</span></span>
                   </label>
                   <input
@@ -384,13 +384,13 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="e.g. name@gmail.com"
-                    className="w-full px-3.5 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white font-mono text-xs"
+                    className="w-full px-3.5 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#182B26] font-semibold mb-1 flex items-center gap-1">
-                    <Phone className="w-3.5 h-3.5 text-[#718078]" />
+                  <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1">
+                    <Phone className="w-3.5 h-3.5 text-[#5E7A68]" />
                     <span>Phone Number <span className="text-red-600">*</span></span>
                   </label>
                   <input
@@ -399,14 +399,14 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+1 (555) 789-0123"
-                    className="w-full px-3.5 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white font-mono text-xs"
+                    className="w-full px-3.5 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono text-xs"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[#182B26] font-semibold mb-1 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#718078]" />
+                <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-[#5E7A68]" />
                   <span>Doorstep Collection Address <span className="text-red-600">*</span></span>
                 </label>
                 <input
@@ -415,13 +415,13 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="e.g. Flat 302, Green Residence, North Campus"
-                  className="w-full px-3.5 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white text-xs"
+                  className="w-full px-3.5 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-[#182B26] font-semibold mb-1 flex items-center gap-1">
-                  <Lock className="w-3.5 h-3.5 text-[#718078]" />
+                <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1">
+                  <Lock className="w-3.5 h-3.5 text-[#5E7A68]" />
                   <span>Create Password <span className="text-red-600">*</span></span>
                 </label>
                 <div className="relative">
@@ -431,12 +431,12 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Set your account password"
-                    className="w-full pl-3.5 pr-10 py-2.5 bg-[#F7FAF8] border border-[#DCE6E0] rounded-xl text-[#182B26] placeholder-[#718078] focus:outline-none focus:border-[#16A36A] focus:bg-white font-mono text-xs"
+                    className="w-full pl-3.5 pr-10 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#718078] hover:text-[#182B26] cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5E7A68] hover:text-[#14532D] cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -446,7 +446,7 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 bg-[#16A36A] hover:bg-[#128757] disabled:opacity-50 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all mt-3"
+                className="w-full py-3 bg-[#166534] hover:bg-[#15803D] disabled:opacity-50 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all mt-3"
               >
                 {isLoading ? (
                   <span>Creating Account...</span>
@@ -458,7 +458,7 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
                 )}
               </button>
 
-              <div className="text-center pt-2 text-[#718078] text-xs font-mono">
+              <div className="text-center pt-2 text-[#5E7A68] text-xs font-mono">
                 Already registered?{' '}
                 <button
                   type="button"
@@ -466,7 +466,7 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
                     setAuthMode('login');
                     setErrorMessage('');
                   }}
-                  className="text-[#16A36A] hover:underline font-semibold cursor-pointer"
+                  className="text-[#166534] hover:underline font-semibold cursor-pointer"
                 >
                   Log in to your account
                 </button>

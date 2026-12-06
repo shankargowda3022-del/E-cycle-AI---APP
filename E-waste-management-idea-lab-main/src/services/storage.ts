@@ -53,38 +53,78 @@ const KEYS = {
   IMPACT_METRICS: 'ecycle_impact_metrics'
 };
 
-const INITIAL_NOTIFICATIONS: UserNotification[] = [
-  {
-    id: 'NOTIF-01',
-    userId: 'usr_citizen_01',
-    requestId: 'ECY-2026-8941',
-    title: 'Recycling Processing Certified 🎉',
-    message: 'Your Apple MacBook Pro (Retina 15") has been certified by GreenTech Smelter. +180 Eco-Points added to your balance!',
-    timestamp: '2 hours ago',
-    type: 'completed',
-    read: false
-  },
-  {
-    id: 'NOTIF-02',
-    userId: 'usr_citizen_01',
-    requestId: 'ECY-2026-8941',
-    title: 'Hardware Collected from Doorstep 📦',
-    message: 'Logistics crew scanned and collected hardware from Redwood Residence Hall.',
-    timestamp: 'Yesterday',
-    type: 'collected',
-    read: true
-  },
-  {
-    id: 'NOTIF-03',
-    userId: 'usr_citizen_01',
-    requestId: 'ECY-2026-8941',
-    title: 'Pickup Route Confirmed 🚚',
-    message: 'GreenTech Logistics scheduled pickup window for 10:00 AM - 12:00 PM.',
-    timestamp: '2 days ago',
-    type: 'scheduled',
-    read: true
+const INITIAL_NOTIFICATIONS: UserNotification[] = [];
+
+export const GUEST_USER: User = {
+  id: 'guest',
+  name: 'Guest',
+  email: '',
+  role: 'citizen',
+  organization: '',
+  ecoPoints: 0,
+  carbonSavedKg: 0,
+  devicesRecycled: 0,
+  phone: '',
+  address: '',
+  isAuthenticatedCitizen: false
+};
+
+const API_SESSION_TOKEN_KEY = 'ecycle_api_session_token';
+
+export const getApiSessionToken = (): string | null => {
+  try {
+    return sessionStorage.getItem(API_SESSION_TOKEN_KEY) || localStorage.getItem(API_SESSION_TOKEN_KEY);
+  } catch {
+    return null;
   }
-];
+};
+
+export const setApiSessionToken = (token?: string | null): void => {
+  try {
+    if (token) {
+      sessionStorage.setItem(API_SESSION_TOKEN_KEY, token);
+      localStorage.setItem(API_SESSION_TOKEN_KEY, token);
+    } else {
+      sessionStorage.removeItem(API_SESSION_TOKEN_KEY);
+      localStorage.removeItem(API_SESSION_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+};
+
+export const getAuthHeaders = (): Record<string, string> => {
+  const token = getApiSessionToken();
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  };
+};
+
+export const issueApiSessionToken = async (params: {
+  supabaseAccessToken?: string;
+  userId?: string;
+  email?: string;
+  role?: 'citizen' | 'recycler' | 'repair' | 'admin';
+  adminPasscode?: string;
+}): Promise<string | null> => {
+  try {
+    const res = await fetch('/api/auth/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params)
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (json?.success && json.token) {
+      setApiSessionToken(json.token);
+      return json.token;
+    }
+  } catch (err) {
+    console.warn('[Auth] Failed to issue backend session token:', err);
+  }
+  return null;
+};
 
 // Dispatch custom event for cross-component reactive updates
 const notifyStateChange = () => {
@@ -121,20 +161,21 @@ export const getStoredUser = (): User => {
     const raw = localStorage.getItem(KEYS.USER);
     if (raw) {
       const user = JSON.parse(raw);
-      // Ensure admin view is locked unless explicitly authenticated with FIPS credentials
       if (user.role === 'admin' && !isAdminAuthenticated()) {
-        return DEMO_USERS.citizen;
+        return GUEST_USER;
       }
-      // Ensure recycler/repairer view defaults to citizen on website open unless active partner session
       if ((user.role === 'recycler' || user.role === 'repair') && !isPartnerSessionActive(user.role)) {
-        return DEMO_USERS.citizen;
+        return GUEST_USER;
+      }
+      if (user.role === 'citizen' && !user.isAuthenticatedCitizen) {
+        return GUEST_USER;
       }
       return user;
     }
   } catch (e) {
     console.error('Error loading stored user', e);
   }
-  return DEMO_USERS.citizen;
+  return GUEST_USER;
 };
 
 export const setStoredUser = (user: User): void => {
@@ -221,6 +262,7 @@ export const registerCitizenAccount = (data: {
   };
 
   setStoredUser(user);
+  void issueApiSessionToken({ userId: user.id, email: user.email, role: 'citizen' });
   return { success: true, user };
 };
 
@@ -265,6 +307,7 @@ export const loginCitizenAccount = (
     };
 
     setStoredUser(user);
+    void issueApiSessionToken({ userId: user.id, email: user.email, role: 'citizen' });
     return { success: true, user };
   }
 
@@ -280,23 +323,27 @@ export const isCitizenAuthenticated = (user?: User): boolean => {
 };
 
 export const logoutCitizen = (): User => {
-  setStoredUser(DEMO_USERS.citizen);
-  return DEMO_USERS.citizen;
+  setApiSessionToken(null);
+  setPartnerSessionActive(undefined);
+  setAdminAuthenticated(false);
+  setStoredUser(GUEST_USER);
+  return GUEST_USER;
 };
 
 export const getUserNotifications = (userId?: string): UserNotification[] => {
+  if (!userId || userId === 'guest') {
+    return [];
+  }
   try {
     const raw = localStorage.getItem(KEYS.NOTIFICATIONS);
     if (raw) {
       const all: UserNotification[] = JSON.parse(raw);
-      if (!userId) return all;
       return all.filter(n => n.userId === userId || n.userId === 'usr_all');
     }
   } catch (e) {
     console.error('Error loading notifications', e);
   }
-  localStorage.setItem(KEYS.NOTIFICATIONS, JSON.stringify(INITIAL_NOTIFICATIONS));
-  return userId ? INITIAL_NOTIFICATIONS.filter(n => n.userId === userId) : INITIAL_NOTIFICATIONS;
+  return [];
 };
 
 export const addNotification = (notif: Omit<UserNotification, 'id' | 'timestamp' | 'read'>): UserNotification => {
@@ -388,31 +435,53 @@ export const verifyAdminCredentials = (idOrEmail: string, pass: string, token2Fa
 
   if (idMatches && passMatches) {
     setAdminAuthenticated(true);
+    void issueApiSessionToken({ userId: 'usr_admin_01', email: cleanId, role: 'admin', adminPasscode: cleanPass });
     return true;
   }
   return false;
 };
 
 export const switchUserRole = (roleKey: 'citizen' | 'recycler' | 'repair' | 'admin'): User => {
-  const targetUser = DEMO_USERS[roleKey] || DEMO_USERS.citizen;
+  if (roleKey === 'citizen') {
+    setPartnerSessionActive(undefined);
+    const current = getStoredUser();
+    if (current.role === 'citizen' && current.isAuthenticatedCitizen) {
+      return current;
+    }
+    setStoredUser(GUEST_USER);
+    return GUEST_USER;
+  }
+  const targetUser = DEMO_USERS[roleKey] || GUEST_USER;
   if (roleKey === 'recycler' || roleKey === 'repair') {
     setPartnerSessionActive(roleKey);
-  } else if (roleKey === 'citizen') {
-    setPartnerSessionActive(undefined);
+    void issueApiSessionToken({ userId: targetUser.id, email: targetUser.email, role: roleKey });
   }
   setStoredUser(targetUser);
   return targetUser;
 };
 
 export const getPickupRequests = (): PickupRequest[] => {
+  const currentUser = getStoredUser();
+  if (currentUser.role === 'citizen' && !currentUser.isAuthenticatedCitizen) {
+    return [];
+  }
   try {
     const raw = localStorage.getItem(KEYS.REQUESTS);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed: PickupRequest[] = JSON.parse(raw);
+      if (currentUser.role === 'citizen') {
+        return parsed.filter(
+          r =>
+            r.userId === currentUser.id ||
+            (currentUser.email && r.userEmail?.toLowerCase() === currentUser.email.toLowerCase())
+        );
+      }
+      return parsed;
+    }
   } catch (e) {
     console.error('Error loading requests', e);
   }
-  localStorage.setItem(KEYS.REQUESTS, JSON.stringify(INITIAL_REQUESTS));
-  return INITIAL_REQUESTS;
+  return [];
 };
 
 export const formatRequestDateTime = (ts?: string): string => {
@@ -483,7 +552,7 @@ export const savePickupRequest = (req: Omit<PickupRequest, 'id' | 'createdAt' | 
   // 1. Post to Express Backend REST API - ensures requests reach server & all partner portals
   fetch('/api/requests', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders(),
     body: JSON.stringify(newRequest)
   })
     .then((res) => res.json())
@@ -519,7 +588,7 @@ export const savePickupRequestAsync = async (
   try {
     const res = await fetch('/api/requests', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(localReq)
     });
     if (res.ok) {
@@ -651,7 +720,7 @@ export const updateRequestStatus = (
   // 1. Sync update to Express Backend REST API
   fetch(`/api/requests/${requestId}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders(),
     body: JSON.stringify({
       status: newStage,
       verifiedWeightKg: updatedRequest.verifiedWeightKg,
@@ -681,10 +750,16 @@ export const updateRequestStatus = (
  * Pulls all requests saved in Backend Server & Supabase and merges them into local storage
  */
 export const syncRequestsWithBackend = async (): Promise<{ count: number; success: boolean }> => {
+  const token = getApiSessionToken();
+  if (!token) {
+    return { count: 0, success: false };
+  }
   try {
     let serverRequests: PickupRequest[] = [];
     try {
-      const res = await fetch('/api/requests');
+      const res = await fetch('/api/requests', {
+        headers: getAuthHeaders()
+      });
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.requests)) {
@@ -1197,25 +1272,16 @@ export const isPartnerApproved = (category: 'Recycler' | 'Refurbisher', emailOrO
 
 export const calculatePlatformMetrics = () => {
   const requests = getPickupRequests();
-  const baselineDevices = 1240;
-  const baselineKg = 4850;
-  const baselineCo2Kg = 18600;
 
-  let addedDevices = 0;
-  let addedKg = 0;
-  let addedCo2 = 0;
+  let totalDevices = 0;
+  let totalKg = 0;
   let completedCount = 0;
   let repairedCount = 0;
 
   requests.forEach(r => {
-    addedDevices += r.quantity;
-    const cat = CATEGORY_DETAILS[r.deviceCategory];
-    const unitKg = cat ? cat.avgWeightKg : 1.5;
-    const unitCo2 = cat ? cat.co2SavingsPerUnitKg : 25;
-    const reqKg = (r.verifiedWeightKg || r.estimatedWeightKg || unitKg) * r.quantity;
-
-    addedKg += reqKg;
-    addedCo2 += unitCo2 * r.quantity;
+    totalDevices += r.quantity;
+    const reqKg = (r.verifiedWeightKg || r.estimatedWeightKg || 0) * r.quantity;
+    totalKg += reqKg;
 
     if (r.status === 'completed') {
       completedCount++;
@@ -1225,28 +1291,26 @@ export const calculatePlatformMetrics = () => {
     }
   });
 
-  const totalDevices = baselineDevices + addedDevices;
-  const totalKg = Number((baselineKg + addedKg).toFixed(1));
-  const totalCo2Kg = Number((baselineCo2Kg + addedCo2).toFixed(1));
-  const totalGoldGrams = Number((totalKg * 0.042).toFixed(2));
-  const totalCopperKg = Number((totalKg * 0.14).toFixed(1));
+  const totalRequests = requests.length;
+  const realCompletionRate = totalRequests > 0 ? Number(((completedCount / totalRequests) * 100).toFixed(1)) : 0;
 
   return {
     totalDevices,
-    totalKg,
-    totalCo2Kg,
-    totalGoldGrams,
-    totalCopperKg,
-    totalPartners: 28,
-    completionRate: 94.2,
-    repairedCount: 318 + repairedCount,
-    treeEquivalents: Math.round(totalCo2Kg / 21.77) // 1 mature tree absorbs ~21.77kg CO2/yr
+    totalKg: Number(totalKg.toFixed(1)),
+    totalCo2Kg: 0,
+    totalGoldGrams: 0,
+    totalCopperKg: 0,
+    totalPartners: getCentres().length,
+    completionRate: realCompletionRate,
+    repairedCount,
+    treeEquivalents: 0
   };
 };
 
 export const resetToDefaults = () => {
-  localStorage.setItem(KEYS.USER, JSON.stringify(DEMO_USERS.citizen));
-  localStorage.setItem(KEYS.REQUESTS, JSON.stringify(INITIAL_REQUESTS));
+  setApiSessionToken(null);
+  localStorage.setItem(KEYS.USER, JSON.stringify(GUEST_USER));
+  localStorage.setItem(KEYS.REQUESTS, JSON.stringify([]));
   localStorage.setItem(KEYS.CENTRES, JSON.stringify(INITIAL_CENTRES));
   localStorage.setItem(KEYS.REWARDS, JSON.stringify(INITIAL_REWARDS));
   localStorage.setItem(KEYS.CLAIMED_REWARDS, JSON.stringify([]));
