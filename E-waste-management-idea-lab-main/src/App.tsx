@@ -5,6 +5,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import { SplashScreen } from '@capacitor/splash-screen';
 import { User, PickupRequest, DisposalPreference } from './types';
 import { getStoredUser, syncRequestsWithSupabase, logoutCitizen, setStoredUser, issueApiSessionToken } from './services/storage';
 import { supabase, fetchUserProfileFromSupabase } from './services/supabase';
@@ -107,6 +111,43 @@ export default function App() {
       authListener?.subscription.unsubscribe();
     };
   }, []);
+
+  // Native Android / Capacitor status bar, splash screen & hardware back button
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: '#F8FAF7' }).catch(() => {});
+    SplashScreen.hide().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let backListener: { remove: () => Promise<void> } | null = null;
+    CapApp.addListener('backButton', ({ canGoBack }) => {
+      if (pickupModalOpen) {
+        setPickupModalOpen(false);
+      } else if (authModalOpen) {
+        setAuthModalOpen(false);
+      } else if (supabaseModalOpen) {
+        setSupabaseModalOpen(false);
+      } else if (activeReceiptRequest) {
+        setActiveReceiptRequest(null);
+      } else if (activeTab !== 'home') {
+        setActiveTab('home');
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else if (canGoBack) {
+        window.history.back();
+      } else {
+        CapApp.exitApp();
+      }
+    }).then((listener) => {
+      backListener = listener;
+    }).catch(() => {});
+
+    return () => {
+      backListener?.remove().catch(() => {});
+    };
+  }, [activeTab, pickupModalOpen, authModalOpen, supabaseModalOpen, activeReceiptRequest]);
 
   const handleOpenAssistantWithCategory = (cat?: string) => {
     if (cat) setPrefilledCategory(cat);

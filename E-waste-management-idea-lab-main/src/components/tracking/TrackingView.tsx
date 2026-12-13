@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { PickupRequest, TrackingStage, User } from '../../types';
 import { getPickupRequests, cancelPickupRequest, formatRequestDateTime, getAuthHeaders } from '../../services/storage';
+import { apiUrl } from '../../services/apiConfig';
 import { DeviceImageModal } from '../common/DeviceImageModal';
 import { Search, CheckCircle2, MapPin, AlertCircle, FileText, XCircle, Clock, Image as ImageIcon, ZoomIn, Lock, LogIn } from 'lucide-react';
 
@@ -106,7 +107,7 @@ export const TrackingView: React.FC<Props> = ({
     }
 
     try {
-      const res = await fetch(`/api/requests/${encodeURIComponent(cleanId)}`, {
+      const res = await fetch(apiUrl(`/api/requests/${encodeURIComponent(cleanId)}`), {
         headers: getAuthHeaders()
       });
       const json = await res.json();

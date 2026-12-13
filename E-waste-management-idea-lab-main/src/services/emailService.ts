@@ -1,3 +1,5 @@
+import { apiUrl } from './apiConfig';
+
 export interface SendCredentialsPayload {
   to: string;
   shopName: string;
@@ -35,7 +37,7 @@ export async function sendPartnerCredentialsEmail(
   payload: SendCredentialsPayload
 ): Promise<SendCredentialsResult> {
   try {
-    const response = await fetch('/api/send-partner-credentials', {
+    const response = await fetch(apiUrl('/api/send-partner-credentials'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -77,7 +79,7 @@ export async function sendPartnerCredentialsEmail(
  */
 export async function checkSmtpStatus(): Promise<SmtpStatusResult> {
   try {
-    const response = await fetch('/api/smtp-status');
+    const response = await fetch(apiUrl('/api/smtp-status'));
     if (!response.ok) {
       throw new Error(`HTTP error ${response.status}`);
     }

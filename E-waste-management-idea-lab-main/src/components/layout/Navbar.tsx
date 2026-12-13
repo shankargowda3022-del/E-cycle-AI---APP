@@ -160,9 +160,9 @@ export const Navbar: React.FC<Props> = ({
     <>
       <header
         ref={headerRef}
-        className="sticky top-0 z-40 w-full bg-white/70 backdrop-blur-xl border-b border-white/80 shadow-[0_4px_24px_-8px_rgba(22,101,52,0.12)]"
+        className="sticky top-0 z-40 w-full px-3 sm:px-6 pt-2.5 sm:pt-3 pointer-events-none"
       >
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 h-16">
+        <div className="pointer-events-auto max-w-7xl mx-auto apple-glass-nav rounded-2xl flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 h-15">
           {/* Zone 1: Brand Mark */}
           <button
             onClick={() => {
@@ -182,7 +182,7 @@ export const Navbar: React.FC<Props> = ({
           </button>
 
           {/* Zone 2: Frosted Pill Navigation */}
-          <nav className="hidden lg:flex items-center gap-1 p-1 rounded-2xl bg-white/55 border border-[#D5E3D8]/70" aria-label="Primary">
+          <nav className="hidden lg:flex items-center gap-1 p-1 rounded-xl bg-white/45 border border-white/70 backdrop-blur-md" aria-label="Primary">
             {primaryLinks.map((link) => {
               const isActive = activeTab === link.id;
               return (
@@ -192,10 +192,10 @@ export const Navbar: React.FC<Props> = ({
                     closeMenus();
                     setActiveTab(link.id);
                   }}
-                  className={`px-3.5 py-1.5 rounded-xl text-[13px] whitespace-nowrap transition-all cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-lg text-[13px] whitespace-nowrap transition-all duration-200 cursor-pointer ${
                     isActive
-                      ? 'text-white font-semibold bg-gradient-to-r from-[#166534] to-[#10B981] shadow-[0_4px_14px_-4px_rgba(22,101,52,0.45)]'
-                      : 'text-[#3A5A46] font-medium hover:text-[#166534] hover:bg-white/80'
+                      ? 'text-white font-semibold bg-gradient-to-r from-[#10B981] to-[#166534] shadow-[0_4px_12px_-3px_rgba(16,185,129,0.45),inset_0_1px_0_rgba(255,255,255,0.4)]'
+                      : 'text-[#3A5A46] font-medium hover:text-[#14532D] hover:bg-white/75'
                   }`}
                 >
                   {link.label}
@@ -535,7 +535,7 @@ export const Navbar: React.FC<Props> = ({
 
         {/* Mobile Menu Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-[#D5E3D8]/80 bg-white/95 backdrop-blur-xl px-4 pt-3 pb-6 space-y-1 text-sm shadow-xl">
+          <div className="pointer-events-auto lg:hidden mt-2 max-w-7xl mx-auto apple-glass-nav rounded-2xl px-4 pt-3 pb-6 space-y-1 text-sm">
             {[
               { id: 'home', label: 'Overview' },
               { id: 'centres', label: 'Collection Centres' },

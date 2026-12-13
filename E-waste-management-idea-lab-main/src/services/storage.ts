@@ -37,6 +37,7 @@ import {
   fetchImpactMetricsFromSupabase
 } from './supabase';
 import { sendPartnerCredentialsEmail, SendCredentialsResult } from './emailService';
+import { apiUrl } from './apiConfig';
 
 const KEYS = {
   USER: 'ecycle_current_user',
@@ -109,7 +110,7 @@ export const issueApiSessionToken = async (params: {
   adminPasscode?: string;
 }): Promise<string | null> => {
   try {
-    const res = await fetch('/api/auth/session', {
+    const res = await fetch(apiUrl('/api/auth/session'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params)
@@ -118,10 +119,42 @@ export const issueApiSessionToken = async (params: {
     const json = await res.json();
     if (json?.success && json.token) {
       setApiSessionToken(json.token);
+      notifyStateChange();
       return json.token;
     }
   } catch (err) {
     console.warn('[Auth] Failed to issue backend session token:', err);
+  }
+  return null;
+};
+
+export const ensureApiSessionToken = async (): Promise<string | null> => {
+  const existing = getApiSessionToken();
+  if (existing) return existing;
+
+  const user = getStoredUser();
+  if (user.role === 'admin' && isAdminAuthenticated()) {
+    const pass = sessionStorage.getItem('ecycle_admin_passcode') || 'adminewaste@123';
+    return issueApiSessionToken({
+      userId: user.id,
+      email: user.email,
+      role: 'admin',
+      adminPasscode: pass
+    });
+  }
+  if ((user.role === 'recycler' || user.role === 'repair') && isPartnerSessionActive(user.role)) {
+    return issueApiSessionToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role
+    });
+  }
+  if (user.role === 'citizen' && user.isAuthenticatedCitizen) {
+    return issueApiSessionToken({
+      userId: user.id,
+      email: user.email,
+      role: 'citizen'
+    });
   }
   return null;
 };
@@ -435,6 +468,12 @@ export const verifyAdminCredentials = (idOrEmail: string, pass: string, token2Fa
 
   if (idMatches && passMatches) {
     setAdminAuthenticated(true);
+    try {
+      sessionStorage.setItem('ecycle_admin_passcode', cleanPass);
+    } catch {
+      // Ignore storage errors
+    }
+    setApiSessionToken(null);
     void issueApiSessionToken({ userId: 'usr_admin_01', email: cleanId, role: 'admin', adminPasscode: cleanPass });
     return true;
   }
@@ -446,18 +485,38 @@ export const switchUserRole = (roleKey: 'citizen' | 'recycler' | 'repair' | 'adm
     setPartnerSessionActive(undefined);
     const current = getStoredUser();
     if (current.role === 'citizen' && current.isAuthenticatedCitizen) {
+      setApiSessionToken(null);
+      void issueApiSessionToken({ userId: current.id, email: current.email, role: 'citizen' });
       return current;
     }
+    setApiSessionToken(null);
     setStoredUser(GUEST_USER);
     return GUEST_USER;
   }
   const targetUser = DEMO_USERS[roleKey] || GUEST_USER;
+  setApiSessionToken(null);
   if (roleKey === 'recycler' || roleKey === 'repair') {
     setPartnerSessionActive(roleKey);
     void issueApiSessionToken({ userId: targetUser.id, email: targetUser.email, role: roleKey });
+  } else if (roleKey === 'admin') {
+    const pass = sessionStorage.getItem('ecycle_admin_passcode') || 'adminewaste@123';
+    void issueApiSessionToken({ userId: targetUser.id, email: targetUser.email, role: 'admin', adminPasscode: pass });
   }
   setStoredUser(targetUser);
   return targetUser;
+};
+
+const getAllStoredRequestsRaw = (): PickupRequest[] => {
+  try {
+    const raw = localStorage.getItem(KEYS.REQUESTS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    }
+  } catch (e) {
+    console.error('Error reading raw requests', e);
+  }
+  return [];
 };
 
 export const getPickupRequests = (): PickupRequest[] => {
@@ -506,8 +565,11 @@ export const formatRequestDateTime = (ts?: string): string => {
   return ts;
 };
 
-export const savePickupRequest = (req: Omit<PickupRequest, 'id' | 'createdAt' | 'qrCodeToken' | 'status' | 'trackingUpdates'>): PickupRequest => {
-  const all = getPickupRequests();
+export const savePickupRequest = (
+  req: Omit<PickupRequest, 'id' | 'createdAt' | 'qrCodeToken' | 'status' | 'trackingUpdates'>,
+  skipBackendPost = false
+): PickupRequest => {
+  const all = getAllStoredRequestsRaw();
   const randomNum = Math.floor(1000 + Math.random() * 9000);
   const newId = `ECY-2026-${randomNum}`;
   const now = new Date();
@@ -549,21 +611,25 @@ export const savePickupRequest = (req: Omit<PickupRequest, 'id' | 'createdAt' | 
     actionUrl: newId
   });
 
-  // 1. Post to Express Backend REST API - ensures requests reach server & all partner portals
-  fetch('/api/requests', {
-    method: 'POST',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(newRequest)
-  })
-    .then((res) => res.json())
-    .then((data) => {
-      if (data?.success) {
-        console.log(`[Backend API] Request ${newRequest.id} successfully registered on server!`);
-      }
-    })
-    .catch((err) => {
-      console.warn('[Backend API] Failed to post request to server:', err);
-    });
+  if (!skipBackendPost) {
+    // 1. Post to Express Backend REST API - ensures requests reach server & all partner portals
+    ensureApiSessionToken().then(() =>
+      fetch(apiUrl('/api/requests'), {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(newRequest)
+      })
+    )
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success) {
+          console.log(`[Backend API] Request ${newRequest.id} successfully registered on server!`);
+        }
+      })
+      .catch((err) => {
+        console.warn('[Backend API] Failed to post request to server:', err);
+      });
+  }
 
   // 2. Direct Supabase cloud database sync
   saveRecycleRequestToSupabase(newRequest)
@@ -584,9 +650,10 @@ export const savePickupRequest = (req: Omit<PickupRequest, 'id' | 'createdAt' | 
 export const savePickupRequestAsync = async (
   req: Omit<PickupRequest, 'id' | 'createdAt' | 'qrCodeToken' | 'status' | 'trackingUpdates'>
 ): Promise<PickupRequest> => {
-  const localReq = savePickupRequest(req);
+  await ensureApiSessionToken();
+  const localReq = savePickupRequest(req, true);
   try {
-    const res = await fetch('/api/requests', {
+    const res = await fetch(apiUrl('/api/requests'), {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(localReq)
@@ -610,7 +677,7 @@ export const updateRequestStatus = (
   verifiedWeightKg?: number,
   updatedBy?: string
 ): PickupRequest | null => {
-  const all = getPickupRequests();
+  const all = getAllStoredRequestsRaw();
   const index = all.findIndex(r => r.id === requestId);
   if (index === -1) return null;
 
@@ -718,17 +785,19 @@ export const updateRequestStatus = (
   });
 
   // 1. Sync update to Express Backend REST API
-  fetch(`/api/requests/${requestId}`, {
-    method: 'PATCH',
-    headers: getAuthHeaders(),
-    body: JSON.stringify({
-      status: newStage,
-      verifiedWeightKg: updatedRequest.verifiedWeightKg,
-      notes: note,
-      assignedPartnerName: updatedBy,
-      trackingUpdates: updatedRequest.trackingUpdates
+  ensureApiSessionToken().then(() =>
+    fetch(apiUrl(`/api/requests/${requestId}`), {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        status: newStage,
+        verifiedWeightKg: updatedRequest.verifiedWeightKg,
+        notes: note,
+        assignedPartnerName: updatedBy,
+        trackingUpdates: updatedRequest.trackingUpdates
+      })
     })
-  }).catch((err) => {
+  ).catch((err) => {
     console.warn('[Backend API] Failed to patch request on server:', err);
   });
 
@@ -750,14 +819,14 @@ export const updateRequestStatus = (
  * Pulls all requests saved in Backend Server & Supabase and merges them into local storage
  */
 export const syncRequestsWithBackend = async (): Promise<{ count: number; success: boolean }> => {
-  const token = getApiSessionToken();
+  const token = await ensureApiSessionToken();
   if (!token) {
     return { count: 0, success: false };
   }
   try {
     let serverRequests: PickupRequest[] = [];
     try {
-      const res = await fetch('/api/requests', {
+      const res = await fetch(apiUrl('/api/requests'), {
         headers: getAuthHeaders()
       });
       if (res.ok) {
@@ -777,7 +846,7 @@ export const syncRequestsWithBackend = async (): Promise<{ count: number; succes
       console.warn('[Sync] Supabase fetch error:', sbErr);
     }
 
-    const localRequests = getPickupRequests();
+    const localRequests = getAllStoredRequestsRaw();
     const map = new Map<string, PickupRequest>();
 
     const mergeSafe = (incoming: PickupRequest) => {
@@ -1174,6 +1243,8 @@ export const verifyPartnerCredentials = (
       address: `${matchingApp.address || matchingApp.city}`
     };
     setStoredUser(partnerUser);
+    setApiSessionToken(null);
+    void issueApiSessionToken({ userId: partnerUser.id, email: partnerUser.email, role });
     return { success: true, user: partnerUser };
   }
 
