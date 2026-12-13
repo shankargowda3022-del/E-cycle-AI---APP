@@ -420,16 +420,6 @@ export const getUnreadNotificationCount = (userId?: string): number => {
   return list.filter(n => !n.read).length;
 };
 
-export const ADMIN_CREDENTIALS = {
-  id: 'adminewaste@123',
-  aliasId: 'admin@e-cycle-ai.org',
-  shortId: 'admin',
-  directorId: 'SDG-DIRECTOR-01',
-  password: 'Admin@2026',
-  fallbackPassword: 'admin123',
-  twoFactorToken: 'SDG-2026'
-};
-
 const ADMIN_AUTH_KEY = 'ecycle_admin_authenticated';
 
 export const isAdminAuthenticated = (): boolean => {
@@ -457,27 +447,187 @@ export const lockAdminView = (): void => {
   setAdminAuthenticated(false);
 };
 
-export const verifyAdminCredentials = (idOrEmail: string, pass: string, token2Fa?: string): boolean => {
-  const cleanId = idOrEmail.trim().toLowerCase();
-  const cleanPass = pass.trim();
-  const validIds = ['adminewaste@123', 'admin@e-cycle-ai.org', 'admin', 'sdg-director-01', 'elena.rostova@e-cycle-ai.org'];
-  const validPasses = ['admin@2026', 'admin123', 'admin@sdg2026!', 'sdg-2026', 'admin', 'adminewaste@123'];
-
-  const idMatches = validIds.includes(cleanId);
-  const passMatches = validPasses.includes(cleanPass.toLowerCase()) || cleanPass === 'Admin@2026' || cleanPass === 'Admin@SDG2026!' || cleanPass === 'adminewaste@123';
-
-  if (idMatches && passMatches) {
-    setAdminAuthenticated(true);
-    try {
-      sessionStorage.setItem('ecycle_admin_passcode', cleanPass);
-    } catch {
-      // Ignore storage errors
+export const loginAdminServer = async (
+  adminId: string,
+  password: string
+): Promise<{ success: boolean; user?: User; error?: string }> => {
+  try {
+    const res = await fetch(apiUrl('/api/auth/admin-login'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminId: adminId.trim(), password })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success || !json.token || !json.user) {
+      return { success: false, error: json.error || 'Invalid administrator credentials.' };
     }
-    setApiSessionToken(null);
-    void issueApiSessionToken({ userId: 'usr_admin_01', email: cleanId, role: 'admin', adminPasscode: cleanPass });
-    return true;
+    setAdminAuthenticated(true);
+    setPartnerSessionActive(undefined);
+    setApiSessionToken(json.token);
+    setStoredUser(json.user);
+    return { success: true, user: json.user };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Unable to reach authentication server.' };
   }
-  return false;
+};
+
+export const loginPartnerServer = async (
+  role: 'recycler' | 'repair',
+  email: string,
+  password: string
+): Promise<{ success: boolean; user?: User; error?: string }> => {
+  try {
+    const res = await fetch(apiUrl('/api/auth/partner-login'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim(), password, expectedRole: role })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success || !json.token || !json.user) {
+      return { success: false, error: json.error || 'Invalid partner credentials.' };
+    }
+    setAdminAuthenticated(false);
+    setPartnerSessionActive(role);
+    setApiSessionToken(json.token);
+    setStoredUser(json.user);
+    return { success: true, user: json.user };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Unable to reach authentication server.' };
+  }
+};
+
+export const submitPartnerApplicationServer = async (payload: {
+  fullName: string;
+  email: string;
+  phone: string;
+  requestedRole: 'recycler' | 'repair';
+  organization: string;
+  address: string;
+  details: string;
+}): Promise<{ success: boolean; application?: any; error?: string }> => {
+  try {
+    const res = await fetch(apiUrl('/api/partner-applications'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      return { success: false, error: json.error || 'Failed to submit application.' };
+    }
+    return { success: true, application: json.application };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Network error submitting application.' };
+  }
+};
+
+export const fetchAdminApplicationsServer = async (): Promise<any[]> => {
+  try {
+    const res = await fetch(apiUrl('/api/admin/applications'), {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return Array.isArray(json.applications) ? json.applications : [];
+  } catch {
+    return [];
+  }
+};
+
+export const fetchAdminCitizensServer = async (): Promise<any[]> => {
+  try {
+    const res = await fetch(apiUrl('/api/admin/citizens'), {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return Array.isArray(json.citizens) ? json.citizens : [];
+  } catch {
+    return [];
+  }
+};
+
+export interface IssuedPartnerCredentials {
+  loginId: string;
+  email: string;
+  password: string;
+  role: 'recycler' | 'repair';
+  organization: string;
+}
+
+export const approvePartnerApplicationServer = async (
+  id: string
+): Promise<{
+  success: boolean;
+  emailSent?: boolean;
+  supabaseSynced?: boolean;
+  credentials?: IssuedPartnerCredentials;
+  setupUrl?: string;
+  error?: string;
+}> => {
+  try {
+    const res = await fetch(apiUrl(`/api/admin/applications/${encodeURIComponent(id)}/approve`), {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      return { success: false, error: json.error || 'Failed to approve application.' };
+    }
+    notifyStateChange();
+    return {
+      success: true,
+      emailSent: json.emailSent,
+      supabaseSynced: json.supabaseSynced,
+      credentials: json.credentials,
+      setupUrl: json.setupUrl
+    };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Network error approving application.' };
+  }
+};
+
+export const rejectPartnerApplicationServer = async (
+  id: string
+): Promise<{ success: boolean; error?: string }> => {
+  try {
+    const res = await fetch(apiUrl(`/api/admin/applications/${encodeURIComponent(id)}/reject`), {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      return { success: false, error: json.error || 'Failed to reject application.' };
+    }
+    notifyStateChange();
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Network error rejecting application.' };
+  }
+};
+
+export const completePartnerSetupServer = async (
+  token: string,
+  password: string
+): Promise<{ success: boolean; user?: User; error?: string }> => {
+  try {
+    const res = await fetch(apiUrl('/api/auth/partner-setup'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, password })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success || !json.user || !json.token) {
+      return { success: false, error: json.error || 'Failed to set password.' };
+    }
+    setAdminAuthenticated(false);
+    setPartnerSessionActive(json.user.role);
+    setApiSessionToken(json.token);
+    setStoredUser(json.user);
+    return { success: true, user: json.user };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Network error setting password.' };
+  }
 };
 
 export const switchUserRole = (roleKey: 'citizen' | 'recycler' | 'repair' | 'admin'): User => {

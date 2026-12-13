@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS public.recycle_requests (
     disposal_preference TEXT DEFAULT 'recycle',
     notes TEXT,
     serial_number TEXT,
-    status TEXT DEFAULT 'submitted' CHECK (status IN ('submitted', 'verified', 'assigned', 'scheduled', 'collected', 'processing', 'completed', 'cancelled')),
+    status TEXT DEFAULT 'submitted' CHECK (status IN ('pending', 'submitted', 'verified', 'assigned', 'scheduled', 'collected', 'processing', 'completed', 'cancelled')),
     eco_points_awarded INTEGER DEFAULT 0,
     estimated_weight_kg NUMERIC DEFAULT 1.0,
     verified_weight_kg NUMERIC,
@@ -247,6 +247,58 @@ CREATE POLICY "Authenticated Manage Impact" ON public.impact_metrics FOR ALL TO 
 INSERT INTO public.impact_metrics (id, devices_collected, kg_processed, ghg_avoided_kg, active_partners, gold_recovered_grams, copper_recovered_kg)
 VALUES ('global_stats', 0, 0, 0, 0, 0, 0)
 ON CONFLICT (id) DO NOTHING;
+
+-- ----------------------------------------------------------------------------
+-- 8. PARTNER APPLICATIONS (Recycler & Repairer Account Requests)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.partner_applications (
+    id TEXT PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    requested_role TEXT NOT NULL CHECK (requested_role IN ('recycler', 'repair')),
+    organization TEXT NOT NULL,
+    address TEXT NOT NULL,
+    details TEXT,
+    status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    reviewed_by TEXT,
+    reviewed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ----------------------------------------------------------------------------
+-- 9. PARTNER ACCOUNTS (Approved Recycler & Repairer Accounts, Salted Scrypt Hash)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.partner_accounts (
+    id TEXT PRIMARY KEY,
+    application_id TEXT REFERENCES public.partner_applications(id) ON DELETE SET NULL,
+    email TEXT UNIQUE NOT NULL,
+    full_name TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('recycler', 'repair')),
+    organization TEXT NOT NULL,
+    phone TEXT,
+    address TEXT,
+    password_hash TEXT,
+    setup_token_hash TEXT,
+    setup_token_expires_at TIMESTAMPTZ,
+    status TEXT NOT NULL DEFAULT 'PENDING_SETUP' CHECK (status IN ('PENDING_SETUP', 'ACTIVE', 'REJECTED')),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.partner_applications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.partner_accounts ENABLE ROW LEVEL SECURITY;
+
+-- Public can submit a partner application with PENDING status only
+CREATE POLICY "Public Submit Pending Application" ON public.partner_applications
+    FOR INSERT TO anon, authenticated WITH CHECK (status = 'PENDING');
+
+-- Backend / authenticated management for partner applications and partner accounts
+CREATE POLICY "Backend Manage Partner Applications" ON public.partner_applications
+    FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+CREATE POLICY "Backend Manage Partner Accounts" ON public.partner_accounts
+    FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
 -- Seed Initial Profiles
 INSERT INTO public.profiles (id, email, name, role, phone, address, organization, eco_points, carbon_saved_kg, devices_recycled)

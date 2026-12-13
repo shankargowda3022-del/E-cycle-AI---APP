@@ -25,6 +25,7 @@ import {
   LogIn,
   ShieldCheck
 } from 'lucide-react';
+import { PartnerApplicationModal } from '../partner/PartnerApplicationModal';
 
 interface Props {
   isOpen: boolean;
@@ -54,6 +55,7 @@ export const AuthModal: React.FC<Props> = ({
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [partnerAppOpen, setPartnerAppOpen] = useState(false);
 
   if (!isOpen) return null;
 
@@ -490,7 +492,22 @@ export const AuthModal: React.FC<Props> = ({
           </form>
         )}
 
+        <div className="mt-4 pt-3 border-t border-[#D5E3D8] flex items-center justify-between text-xs">
+          <span className="text-[#5E7A68]">Recycler or Repairer?</span>
+          <button
+            type="button"
+            onClick={() => setPartnerAppOpen(true)}
+            className="text-[#166534] hover:underline font-semibold cursor-pointer"
+          >
+            Request Account Access →
+          </button>
+        </div>
+
       </div>
+      <PartnerApplicationModal
+        isOpen={partnerAppOpen}
+        onClose={() => setPartnerAppOpen(false)}
+      />
     </div>
   );
 };

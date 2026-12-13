@@ -1,0 +1,132 @@
+{
+  "applications": [
+    {
+      "id": "APP-530603",
+      "fullName": "Fix Shop",
+      "email": "shop.rep.1797171530189@example.com",
+      "phone": "8888888888",
+      "requestedRole": "repair",
+      "organization": "Fix Shop Tech",
+      "address": "20 Side Rd",
+      "details": "Repair shop",
+      "status": "APPROVED",
+      "createdAt": "2026-12-13T14:18:50.603Z",
+      "reviewedBy": "adminewaste@gmail.com",
+      "reviewedAt": "2026-12-13T14:18:50.883Z"
+    },
+    {
+      "id": "APP-530412",
+      "fullName": "Green Shop",
+      "email": "shop.rec.1797171530189@example.com",
+      "phone": "9999999999",
+      "requestedRole": "recycler",
+      "organization": "Green Shop Recyclers",
+      "address": "10 Main Rd",
+      "details": "Recycler shop",
+      "status": "APPROVED",
+      "createdAt": "2026-12-13T14:18:50.412Z",
+      "reviewedBy": "adminewaste@gmail.com",
+      "reviewedAt": "2026-12-13T14:18:50.657Z"
+    },
+    {
+      "id": "APP-651185",
+      "fullName": "Rej Applicant",
+      "email": "rej.1797164651050@example.com",
+      "phone": "7777777777",
+      "requestedRole": "recycler",
+      "organization": "BadCo",
+      "address": "0 No Way",
+      "details": "None",
+      "status": "REJECTED",
+      "createdAt": "2026-12-13T12:24:11.185Z",
+      "reviewedBy": "admin-test-01",
+      "reviewedAt": "2026-12-13T12:24:11.291Z"
+    },
+    {
+      "id": "APP-651150",
+      "fullName": "Fix Repairer",
+      "email": "rep.1797164651050@example.com",
+      "phone": "8888888888",
+      "requestedRole": "repair",
+      "organization": "FixIt Lab",
+      "address": "202 Tech St",
+      "details": "Board repair",
+      "status": "APPROVED",
+      "createdAt": "2026-12-13T12:24:11.150Z",
+      "reviewedBy": "admin-test-01",
+      "reviewedAt": "2026-12-13T12:24:11.261Z"
+    },
+    {
+      "id": "APP-651125",
+      "fullName": "Eco Recycler",
+      "email": "rec.1797164651050@example.com",
+      "phone": "9999999999",
+      "requestedRole": "recycler",
+      "organization": "GreenCycle",
+      "address": "101 Eco Way",
+      "details": "ISO facility",
+      "status": "APPROVED",
+      "createdAt": "2026-12-13T12:24:11.125Z",
+      "reviewedBy": "admin-test-01",
+      "reviewedAt": "2026-12-13T12:24:11.220Z"
+    }
+  ],
+  "accounts": [
+    {
+      "id": "REP-2026-5975",
+      "applicationId": "APP-530603",
+      "email": "shop.rep.1797171530189@example.com",
+      "fullName": "Fix Shop",
+      "role": "repair",
+      "organization": "Fix Shop Tech",
+      "phone": "8888888888",
+      "address": "20 Side Rd",
+      "passwordHash": "95d08cade6e29b914b11f16e8f71218a:a7b19dd6c6ba66c97fd10b612b87d40f6982d89d0e7c80c691db3e59001950f5059633c199a5ce5d587f9c023fd2542b8ef948059fb6e1b8aee6e64a6bb70dfa",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-13T14:18:50.883Z",
+      "updatedAt": "2026-12-13T14:18:50.883Z"
+    },
+    {
+      "id": "REC-2026-8048",
+      "applicationId": "APP-530412",
+      "email": "shop.rec.1797171530189@example.com",
+      "fullName": "Green Shop",
+      "role": "recycler",
+      "organization": "Green Shop Recyclers",
+      "phone": "9999999999",
+      "address": "10 Main Rd",
+      "passwordHash": "31120563db226ff3e1389fe4c404b8bf:fc2fb4a979d32dbb51f6a2672e0afa04a25cc88a6a03766edd6617ffa3c982bf5f938728a7b62c9d85ce9283c67c207f7f0bffa1d85d51b71f25c232adad9af9",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-13T14:18:50.657Z",
+      "updatedAt": "2026-12-13T14:18:50.657Z"
+    },
+    {
+      "id": "usr_repair_651261",
+      "applicationId": "APP-651150",
+      "email": "rep.1797164651050@example.com",
+      "fullName": "Fix Repairer",
+      "role": "repair",
+      "organization": "FixIt Lab",
+      "phone": "8888888888",
+      "address": "202 Tech St",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-13T12:24:11.261Z",
+      "updatedAt": "2026-12-13T12:24:11.580Z",
+      "passwordHash": "5eeb538c61a8e3404aae10d98c3e05e5:f67bc63d44a456730e92275271311229021872b3d26e151bda27355de56e6dae2983b9cdd95d45ef821241481f0705d3274bbf8b7ae59ffa9ff13894a7c23f66"
+    },
+    {
+      "id": "usr_recycler_651221",
+      "applicationId": "APP-651125",
+      "email": "rec.1797164651050@example.com",
+      "fullName": "Eco Recycler",
+      "role": "recycler",
+      "organization": "GreenCycle",
+      "phone": "9999999999",
+      "address": "101 Eco Way",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-13T12:24:11.220Z",
+      "updatedAt": "2026-12-13T12:24:11.439Z",
+      "passwordHash": "393ac11805f507b9e6e38803e9d82f47:77663e3d2c2ce8477c3c6a8d69b89c8ec392fcb7307811402913b474982ee046716b4e11e8711d3eb182d705cfe8eb2b22406473e58087623025884ef8f24534"
+    }
+  ]
+}

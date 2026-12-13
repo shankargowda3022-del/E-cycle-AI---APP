@@ -27,13 +27,13 @@ export const RewardsCenter: React.FC<Props> = ({ currentUser, onOpenPickupModal 
     { id: 'b4', name: 'Campus Ambassador', desc: 'Invited peers to zero-waste dorm drives', earned: currentUser.devicesRecycled >= 3 }
   ];
 
-  const leaderboardUsers = [
-    { rank: 1, name: 'Priya Sharma', dept: 'Biomedical Engineering', points: 1420, devices: 14 },
-    { rank: 2, name: 'Alex Rivera (You)', dept: 'Computer Science & Eng', points: currentUser.ecoPoints, devices: currentUser.devicesRecycled },
-    { rank: 3, name: 'Liam O’Connor', dept: 'Materials Science', points: 410, devices: 4 },
-    { rank: 4, name: 'Zara Chen', dept: 'Electrical Engineering', points: 340, devices: 3 },
-    { rank: 5, name: 'David Miller', dept: 'Environmental Studies', points: 290, devices: 3 }
-  ];
+  const leaderboardUsers: Array<{
+    rank: number;
+    name: string;
+    dept: string;
+    points: number;
+    devices: number;
+  }> = [];
 
   const handleClaim = (rewardId: string) => {
     const result = claimReward(rewardId);
@@ -302,7 +302,12 @@ export const RewardsCenter: React.FC<Props> = ({ currentUser, onOpenPickupModal 
             </div>
 
             <div className="divide-y divide-[#D5E3D8] text-xs font-mono">
-              {leaderboardUsers.map((u) => (
+              {leaderboardUsers.length === 0 ? (
+                <div className="p-8 text-center text-xs font-sans text-[#5E7A68]">
+                  No data available yet.
+                </div>
+              ) : (
+                leaderboardUsers.map((u) => (
                 <div
                   key={u.rank}
                   className={`p-4 flex items-center justify-between transition-colors ${
@@ -331,7 +336,8 @@ export const RewardsCenter: React.FC<Props> = ({ currentUser, onOpenPickupModal 
                     </div>
                   </div>
                 </div>
-              ))}
+              ))
+              )}
             </div>
           </div>
         )}

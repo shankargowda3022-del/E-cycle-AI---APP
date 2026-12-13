@@ -69,7 +69,7 @@ export const RecyclerDashboard: React.FC<Props> = ({ currentUser, onOpenReceipt,
     !r.disposalPreference || r.disposalPreference === 'recycle' || r.disposalPreference === 'donation'
   );
 
-  const activeScopeRequests = viewScope === 'recycle' ? recyclerRequests : requests;
+  const activeScopeRequests = recyclerRequests;
 
   const incomingRequests = activeScopeRequests.filter(r => r.status === 'submitted' || r.status === 'verified');
   const assignedRequests = activeScopeRequests.filter(r => r.status === 'assigned' || r.status === 'scheduled');
@@ -118,13 +118,13 @@ export const RecyclerDashboard: React.FC<Props> = ({ currentUser, onOpenReceipt,
       case 'verified':
         return { next: 'assigned', label: 'Accept Request', primary: true };
       case 'assigned':
-        return { next: 'scheduled', label: 'Assign to Crew & Schedule Pickup', primary: true };
+        return { next: 'scheduled', label: 'Schedule Pickup', primary: true };
       case 'scheduled':
-        return { next: 'collected', label: 'Confirm Hardware Collected from Doorstep', primary: true };
+        return { next: 'collected', label: 'Mark Collected', primary: true };
       case 'collected':
-        return { next: 'processing', label: 'Start De-manufacturing & Smelting' };
+        return { next: 'processing', label: 'Start Processing' };
       case 'processing':
-        return { next: 'completed', label: 'Certify R2 Recovery & Award Eco-Points', primary: true };
+        return { next: 'completed', label: 'Complete Request', primary: true };
       default:
         return null;
     }
@@ -139,16 +139,16 @@ export const RecyclerDashboard: React.FC<Props> = ({ currentUser, onOpenReceipt,
           <div className="flex items-center gap-2 mb-1.5 text-xs text-[#5E7A68] flex-wrap">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#14532D]">
               <Recycle className="w-3.5 h-3.5 text-[#166534]" />
-              <span>Recycler Operations Portal · R2v3 / ISO 14001</span>
+              <span>Recycler Dashboard</span>
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-mono">ID: {currentUser.id}</span>
           </div>
           <h1 className="text-2xl font-bold text-[#14532D] mt-1 tracking-tight">
-            {currentUser.organization || 'GreenTech Certified Recyclers Ltd'}
+            {currentUser.organization || 'Recycler Operations'}
           </h1>
-          <p className="text-xs text-[#5E7A68] mt-1 font-mono">
-            R2v3 Certified Processor #R2-2026-991 · CPCB Authorized E-Waste Smelter & Logistics Dispatch
+          <p className="text-xs text-[#5E7A68] mt-1">
+            Manage assigned recycling requests and pickup status.
           </p>
         </div>
 

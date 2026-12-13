@@ -23,6 +23,7 @@ import {
   LogIn,
   UserPlus
 } from 'lucide-react';
+import { PartnerApplicationModal } from '../partner/PartnerApplicationModal';
 
 interface Props {
   currentUser: User;
@@ -46,6 +47,7 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [partnerAppOpen, setPartnerAppOpen] = useState(false);
 
   const handleGoogleSignIn = async () => {
     setErrorMessage('');
@@ -474,9 +476,24 @@ export const AuthPage: React.FC<Props> = ({ currentUser, onAuthSuccess, onGoToDa
             </form>
           )}
 
+          <div className="mt-6 pt-4 border-t border-[#D5E3D8] flex items-center justify-between text-xs">
+            <span className="text-[#5E7A68]">Recycler or Repairer organization?</span>
+            <button
+              type="button"
+              onClick={() => setPartnerAppOpen(true)}
+              className="text-[#166534] hover:underline font-semibold cursor-pointer"
+            >
+              Request Account Access →
+            </button>
+          </div>
+
         </div>
 
       </div>
+      <PartnerApplicationModal
+        isOpen={partnerAppOpen}
+        onClose={() => setPartnerAppOpen(false)}
+      />
     </section>
   );
 };

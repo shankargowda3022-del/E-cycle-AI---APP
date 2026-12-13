@@ -130,10 +130,10 @@ export const QrReceiptModal: React.FC<Props> = ({ request, onClose }) => {
           </div>
         </div>
 
-        {/* Security Stamp */}
+        {/* Receipt Note */}
         <div className="mt-5 p-3 bg-[#D1FAE5]/30 border border-[#166534]/30 rounded-xl flex items-center gap-3 text-xs text-[#14532D]">
           <ShieldCheck className="w-5 h-5 text-[#166534] shrink-0" />
-          <span>Complies with R2v3 / ISO 14001 e-Stewards standards. Zero electronic waste diverted to unregulated landfills.</span>
+          <span>E-Cycle AI Pickup Receipt. Present this code during collection or drop-off.</span>
         </div>
 
         {/* Action Buttons */}

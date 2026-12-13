@@ -539,11 +539,8 @@ export const PickupRequestModal: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block text-[#14532D] font-semibold mb-1.5 flex items-center justify-between gap-2 flex-wrap">
-                  <span>Routing Destination & Service Partner <span className="text-red-500">*</span></span>
-                  <span className="text-[11px] font-mono font-semibold text-[#166534]">
-                    {disposalPreference === 'recycle' ? 'Routes to: Certified Recycler' : 'Routes to: Hardware Repair Lab'}
-                  </span>
+                <label className="block text-[#14532D] font-semibold mb-2">
+                  Choose a Service <span className="text-red-500">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
@@ -551,21 +548,23 @@ export const PickupRequestModal: React.FC<Props> = ({
                     onClick={() => setDisposalPreference('recycle')}
                     className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                       disposalPreference === 'recycle'
-                        ? 'border-[#166534] bg-[#D1FAE5]/25 text-[#14532D] shadow-sm ring-1 ring-[#166534]/30'
+                        ? 'border-[#166534] bg-[#D1FAE5]/30 text-[#14532D] ring-1 ring-[#166534]/30'
                         : 'border-[#D5E3D8] bg-[#F8FAF7] text-[#5E7A68] hover:border-[#166534]/40 hover:bg-white'
                     }`}
                   >
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="w-6 h-6 rounded-lg bg-[#14532D] flex items-center justify-center text-[#D1FAE5] shrink-0">
-                        <Recycle className="w-3.5 h-3.5" />
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded-lg bg-[#14532D] flex items-center justify-center text-[#D1FAE5] shrink-0">
+                          <Recycle className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="font-semibold text-xs text-[#14532D]">Recycle</div>
                       </div>
-                      <div className="font-bold text-xs text-[#14532D]">Send to Recycler</div>
+                      {disposalPreference === 'recycle' && (
+                        <CheckCircle2 className="w-4 h-4 text-[#166534] shrink-0" />
+                      )}
                     </div>
-                    <div className="text-[11px] text-[#5E7A68] leading-relaxed">
-                      Certified R2v3 e-waste recycling, material smelting & gold/copper recovery.
-                    </div>
-                    <div className="mt-2 text-[10px] font-mono font-semibold text-[#166534]">
-                      ✓ Dispatches directly to Recycler Queue
+                    <div className="text-[11px] text-[#3A5A46] leading-relaxed">
+                      Send your electronic waste for recycling.
                     </div>
                   </button>
 
@@ -574,31 +573,33 @@ export const PickupRequestModal: React.FC<Props> = ({
                     onClick={() => setDisposalPreference('repair')}
                     className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                       disposalPreference === 'repair'
-                        ? 'border-[#14532D] bg-[#D1FAE5]/25 text-[#14532D] shadow-sm ring-1 ring-[#14532D]/25'
-                        : 'border-[#D5E3D8] bg-[#F8FAF7] text-[#5E7A68] hover:border-[#14532D]/40 hover:bg-white'
+                        ? 'border-[#166534] bg-[#D1FAE5]/30 text-[#14532D] ring-1 ring-[#166534]/30'
+                        : 'border-[#D5E3D8] bg-[#F8FAF7] text-[#5E7A68] hover:border-[#166534]/40 hover:bg-white'
                     }`}
                   >
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="w-6 h-6 rounded-lg bg-[#166534] flex items-center justify-center text-white shrink-0">
-                        <Wrench className="w-3.5 h-3.5" />
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded-lg bg-[#166534] flex items-center justify-center text-white shrink-0">
+                          <Wrench className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="font-semibold text-xs text-[#14532D]">Repair</div>
                       </div>
-                      <div className="font-bold text-xs text-[#14532D]">Send to Repairer</div>
+                      {disposalPreference === 'repair' && (
+                        <CheckCircle2 className="w-4 h-4 text-[#166534] shrink-0" />
+                      )}
                     </div>
-                    <div className="text-[11px] text-[#5E7A68] leading-relaxed">
-                      Hardware diagnostic intake, component fix, battery renewal & refurbishment.
-                    </div>
-                    <div className="mt-2 text-[10px] font-mono font-semibold text-[#14532D]">
-                      ✓ Dispatches directly to Repairer Queue
+                    <div className="text-[11px] text-[#3A5A46] leading-relaxed">
+                      Request repair for your electronic device.
                     </div>
                   </button>
                 </div>
               </div>
 
-              {/* Real Device Photo Upload (Stored & Visible to Recycler & Admin) */}
+              {/* Device Photo Upload */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-[#14532D] font-semibold">
-                    Device Photo Verification (Shared with Recycler & Admin)
+                    Upload Device Photo
                   </label>
                   {deviceImageName && (
                     <span className="text-[11px] font-mono text-[#166534] truncate max-w-[180px]">

@@ -2,13 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { User, PartnerVerificationApplication, PickupRequest, TrackingStage } from '../../types';
 import {
   getPickupRequests,
-  getVerificationApplications,
-  approvePartnerAndSendEmail,
-  rejectPartnerApplication,
+  fetchAdminApplicationsServer,
+  fetchAdminCitizensServer,
+  approvePartnerApplicationServer,
+  rejectPartnerApplicationServer,
   calculatePlatformMetrics,
   updateRequestStatus,
   syncRequestsWithBackend,
-  formatRequestDateTime
+  formatRequestDateTime,
+  IssuedPartnerCredentials
 } from '../../services/storage';
 import { checkSmtpStatus, SmtpStatusResult } from '../../services/emailService';
 import { DeviceImageModal } from '../common/DeviceImageModal';
@@ -36,7 +38,8 @@ import {
   Recycle,
   Inbox,
   Image as ImageIcon,
-  ZoomIn
+  ZoomIn,
+  Copy
 } from 'lucide-react';
 
 interface Props {
@@ -56,7 +59,8 @@ export const AdminDashboard: React.FC<Props> = ({
 }) => {
   const metrics = calculatePlatformMetrics();
   const [requests, setRequests] = useState<PickupRequest[]>(() => getPickupRequests());
-  const [applications, setApplications] = useState<PartnerVerificationApplication[]>(getVerificationApplications());
+  const [applications, setApplications] = useState<PartnerVerificationApplication[]>([]);
+  const [citizens, setCitizens] = useState<any[]>([]);
 
   const [activeAdminTab, setActiveAdminTab] = useState<'applications' | 'pickups' | 'complaints' | 'settings'>('applications');
   const [appFilter, setAppFilter] = useState<'pending' | 'all' | 'approved' | 'rejected'>('pending');
@@ -80,17 +84,48 @@ export const AdminDashboard: React.FC<Props> = ({
   const [showSmtpModal, setShowSmtpModal] = useState<boolean>(false);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [previewReq, setPreviewReq] = useState<PickupRequest | null>(null);
+  const [issuedCredentials, setIssuedCredentials] = useState<(IssuedPartnerCredentials & { supabaseSynced?: boolean; emailSent?: boolean }) | null>(null);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  const copyToClipboard = (label: string, value: string) => {
+    navigator.clipboard?.writeText(value);
+    setCopiedField(label);
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
+  const mapServerApp = (a: any): PartnerVerificationApplication => ({
+    id: a.id,
+    name: a.fullName,
+    shopName: a.organization,
+    organizationName: a.organization,
+    contactPerson: a.fullName,
+    email: a.email,
+    phone: a.phone,
+    city: a.address,
+    address: a.address,
+    type: a.requestedRole === 'repair' ? 'Repairer' : 'Recycler',
+    category: a.requestedRole === 'repair' ? 'Refurbisher' : 'Recycler',
+    r2Certified: false,
+    status: (String(a.status || 'PENDING').toLowerCase() as 'pending' | 'approved' | 'rejected'),
+    submittedAt: a.createdAt ? new Date(a.createdAt).toLocaleDateString() : 'Recently'
+  });
 
   const handleManualSync = async () => {
     setIsSyncing(true);
     await syncRequestsWithBackend();
     setRequests(getPickupRequests());
-    setApplications(getVerificationApplications());
-    setTimeout(() => setIsSyncing(false), 500);
+    const [srvApps, srvCitizens] = await Promise.all([
+      fetchAdminApplicationsServer(),
+      fetchAdminCitizensServer()
+    ]);
+    setApplications(srvApps.map(mapServerApp));
+    setCitizens(srvCitizens);
+    setTimeout(() => setIsSyncing(false), 400);
   };
 
-  const refreshApplications = () => {
-    setApplications(getVerificationApplications());
+  const refreshApplications = async () => {
+    const srvApps = await fetchAdminApplicationsServer();
+    setApplications(srvApps.map(mapServerApp));
   };
 
   useEffect(() => {
@@ -100,15 +135,17 @@ export const AdminDashboard: React.FC<Props> = ({
   useEffect(() => {
     const handleStorageUpdate = () => {
       setRequests(getPickupRequests());
-      setApplications(getVerificationApplications());
     };
 
     window.addEventListener('ecycle_state_updated', handleStorageUpdate);
     syncRequestsWithBackend().then(() => handleStorageUpdate()).catch(() => {});
+    refreshApplications().catch(() => {});
+    fetchAdminCitizensServer().then(c => setCitizens(c)).catch(() => {});
 
     const pollInterval = setInterval(() => {
       syncRequestsWithBackend().then(() => handleStorageUpdate()).catch(() => {});
-    }, 4000);
+      refreshApplications().catch(() => {});
+    }, 5000);
 
     return () => {
       window.removeEventListener('ecycle_state_updated', handleStorageUpdate);
@@ -116,24 +153,14 @@ export const AdminDashboard: React.FC<Props> = ({
     };
   }, []);
 
-  const [complaints, setComplaints] = useState([
-    {
-      id: 'TKT-104',
-      user: 'Priya Sharma (Dorm 12B)',
-      subject: 'Hazardous Lithium Battery Container Delivery',
-      detail: 'Requested specialized vermiculite fire bag for 4 swollen drone packs.',
-      status: 'In Progress',
-      priority: 'High'
-    },
-    {
-      id: 'TKT-105',
-      user: 'Marcus Vance (Robotics Lab)',
-      subject: 'Large Bulk Pickup (40+ PCBs)',
-      detail: 'Needs pallet truck access to Basement Engineering Loading Dock.',
-      status: 'Open',
-      priority: 'Medium'
-    }
-  ]);
+  const [complaints, setComplaints] = useState<Array<{
+    id: string;
+    user: string;
+    subject: string;
+    detail: string;
+    status: string;
+    priority: string;
+  }>>([]);
 
   const handleResolveComplaint = (tktId: string) => {
     setComplaints(prev => prev.map(c => c.id === tktId ? { ...c, status: 'Resolved' } : c));
@@ -145,58 +172,50 @@ export const AdminDashboard: React.FC<Props> = ({
     setAdminError(null);
 
     try {
-      const result = await approvePartnerAndSendEmail(app.id);
-      refreshApplications();
+      const result = await approvePartnerApplicationServer(app.id);
+      await refreshApplications();
 
-      if (result.success && result.app) {
-        const username = result.app.username || result.app.assignedLoginId;
-        const password = result.app.temporaryPassword || result.app.generatedPassword;
-        const recipient = result.app.email;
-
-        if (result.emailResult?.emailSent) {
+      if (result.success) {
+        if (result.credentials) {
+          setIssuedCredentials({
+            ...result.credentials,
+            supabaseSynced: result.supabaseSynced,
+            emailSent: result.emailSent
+          });
           setAdminSuccess(
-            `Registration Approved! Unique username (${username}) and temporary password (${password}) generated. Email with login credentials sent successfully to ${recipient} via Gmail SMTP.`
+            `Application approved for ${app.organizationName}. Login credentials generated and saved to Supabase (${result.credentials.loginId}).`
           );
-        } else if (result.emailResult?.simulated) {
+        } else if (result.emailSent) {
           setAdminSuccess(
-            `Registration Approved! Unique username (${username}) and temporary password (${password}) generated. Credentials prepared for ${recipient} (Simulated mode: set GMAIL_USER & GMAIL_APP_PASSWORD in .env for live Gmail dispatch).`
-          );
-        } else if (result.emailResult && !result.emailResult.success) {
-          setAdminError(
-            `Registration Approved in database (Username: ${username}, Password: ${password}), but Gmail SMTP email delivery failed: ${result.emailResult.error}. Please check your Gmail SMTP configuration in .env.`
+            `Application approved for ${app.organizationName}. Credentials emailed to ${app.email}.`
           );
         } else {
-          setAdminSuccess(
-            `Registration for ${result.app.shopName || result.app.organizationName} Approved! Username: ${username} | Password: ${password}`
-          );
+          setAdminSuccess(`Application approved for ${app.organizationName}.`);
         }
       } else {
-        setAdminError(result.error || 'Failed to approve partner registration request.');
+        setAdminError(result.error || 'Failed to approve partner application.');
       }
     } catch (err: any) {
-      setAdminError(`Error accepting registration: ${err.message || 'Unknown error'}`);
+      setAdminError(`Error approving application: ${err.message || 'Unknown error'}`);
     } finally {
       setProcessingAppId(null);
-      setTimeout(() => {
-        setAdminSuccess(null);
-      }, 10000);
     }
   };
 
-  const handleRejectPartner = (app: PartnerVerificationApplication) => {
+  const handleRejectPartner = async (app: PartnerVerificationApplication) => {
     setProcessingAppId(app.id);
     setAdminSuccess(null);
     setAdminError(null);
 
-    const success = rejectPartnerApplication(app.id);
-    refreshApplications();
+    const result = await rejectPartnerApplicationServer(app.id);
+    await refreshApplications();
     setProcessingAppId(null);
 
-    if (success) {
-      setAdminSuccess(`Registration request for "${app.shopName || app.organizationName}" has been Rejected.`);
+    if (result.success) {
+      setAdminSuccess(`Application for "${app.organizationName}" has been rejected.`);
       setTimeout(() => setAdminSuccess(null), 5000);
     } else {
-      setAdminError(`Failed to reject registration request ${app.id}.`);
+      setAdminError(result.error || `Failed to reject application ${app.id}.`);
     }
   };
 
@@ -204,11 +223,11 @@ export const AdminDashboard: React.FC<Props> = ({
     updateRequestStatus(
       req.id,
       nextStage,
-      `UN SDG Directorate confirmed transition to ${nextStage.toUpperCase()}.`,
+      `Administrator updated status to ${nextStage}.`,
       req.verifiedWeightKg || req.estimatedWeightKg,
-      'UN SDG Directorate Admin'
+      'Administrator'
     );
-    setAdminSuccess(`Request ${req.id} advanced to ${nextStage.toUpperCase()} & citizen notified.`);
+    setAdminSuccess(`Request ${req.id} updated to ${nextStage.toUpperCase()}.`);
     setTimeout(() => setAdminSuccess(null), 4000);
   };
 
@@ -249,10 +268,10 @@ export const AdminDashboard: React.FC<Props> = ({
             <span className="font-mono">ID: {currentUser.id}</span>
           </div>
           <h1 className="text-2xl font-bold text-[#14532D] mt-1 tracking-tight">
-            System Administration Console
+            Admin Dashboard
           </h1>
-          <p className="text-xs text-[#5E7A68] mt-1 font-mono">
-            {currentUser.organization} · UN SDG 12 Responsible E-Waste Platform
+          <p className="text-xs text-[#5E7A68] mt-1">
+            {currentUser.organization || 'E-Cycle AI Administration'}
           </p>
         </div>
 
@@ -333,6 +352,98 @@ export const AdminDashboard: React.FC<Props> = ({
           >
             <X className="w-4 h-4" />
           </button>
+        </div>
+      )}
+
+      {/* Generated Shop Credentials Panel (Share with Approved Shop) */}
+      {issuedCredentials && (
+        <div className="p-5 apple-glass-card border border-[#166534]/35 rounded-2xl space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#D1FAE5] flex items-center justify-center text-[#166534]">
+                <KeyRound className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-[#14532D]">
+                  Shop Login Credentials — {issuedCredentials.organization}
+                </h3>
+                <p className="text-[11px] text-[#3A5A46]">
+                  Role: <strong className="uppercase">{issuedCredentials.role}</strong> · Share these credentials with the shop owner.
+                  {issuedCredentials.supabaseSynced ? ' Saved in Supabase (partner_accounts).' : ''}
+                  {issuedCredentials.emailSent ? ' Also emailed to applicant.' : ''}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setIssuedCredentials(null)}
+              className="p-1.5 text-[#5E7A68] hover:text-[#14532D] rounded-lg cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="p-3 bg-white/80 rounded-xl border border-[#D5E3D8] flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10px] text-[#5E7A68] font-medium">Shop Login ID</div>
+                <div className="font-mono font-bold text-[#14532D] truncate">{issuedCredentials.loginId}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyToClipboard('loginId', issuedCredentials.loginId)}
+                className="px-2 py-1 text-[10px] font-medium bg-[#D1FAE5]/70 text-[#166534] rounded-lg hover:bg-[#D1FAE5] cursor-pointer shrink-0 flex items-center gap-1"
+              >
+                <Copy className="w-3 h-3" />
+                <span>{copiedField === 'loginId' ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
+
+            <div className="p-3 bg-white/80 rounded-xl border border-[#D5E3D8] flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10px] text-[#5E7A68] font-medium">Registered Email</div>
+                <div className="font-mono font-medium text-[#14532D] truncate">{issuedCredentials.email}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyToClipboard('email', issuedCredentials.email)}
+                className="px-2 py-1 text-[10px] font-medium bg-[#D1FAE5]/70 text-[#166534] rounded-lg hover:bg-[#D1FAE5] cursor-pointer shrink-0 flex items-center gap-1"
+              >
+                <Copy className="w-3 h-3" />
+                <span>{copiedField === 'email' ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
+
+            <div className="p-3 bg-white/80 rounded-xl border border-[#D5E3D8] flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10px] text-[#5E7A68] font-medium">Password</div>
+                <div className="font-mono font-bold text-[#14532D] truncate">{issuedCredentials.password}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyToClipboard('password', issuedCredentials.password)}
+                className="px-2 py-1 text-[10px] font-medium bg-[#D1FAE5]/70 text-[#166534] rounded-lg hover:bg-[#D1FAE5] cursor-pointer shrink-0 flex items-center gap-1"
+              >
+                <Copy className="w-3 h-3" />
+                <span>{copiedField === 'password' ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                copyToClipboard(
+                  'bundle',
+                  `E-Cycle AI ${issuedCredentials.role === 'repair' ? 'Repairer' : 'Recycler'} Portal Credentials\nShop: ${issuedCredentials.organization}\nLogin ID: ${issuedCredentials.loginId}\nEmail: ${issuedCredentials.email}\nPassword: ${issuedCredentials.password}`
+                )
+              }
+              className="px-3.5 py-2 glass-btn-primary text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>{copiedField === 'bundle' ? 'Credentials Copied!' : 'Copy All Credentials to Share'}</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -917,7 +1028,12 @@ export const AdminDashboard: React.FC<Props> = ({
           </div>
 
           <div className="divide-y divide-[#E3ECE7] text-xs">
-            {complaints.map((c) => (
+            {complaints.length === 0 ? (
+              <div className="p-8 text-center text-xs text-[#5E7A68]">
+                No data available yet.
+              </div>
+            ) : (
+              complaints.map((c) => (
               <div key={c.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAF7] transition-colors">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -942,7 +1058,8 @@ export const AdminDashboard: React.FC<Props> = ({
                   </button>
                 )}
               </div>
-            ))}
+            ))
+            )}
           </div>
         </div>
       )}

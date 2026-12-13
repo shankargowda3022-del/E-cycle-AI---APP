@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -40,6 +41,7 @@ import { PickupRequestModal } from './components/pickup/PickupRequestModal';
 import { QrReceiptModal } from './components/common/QrReceiptModal';
 import { AuthModal } from './components/auth/AuthModal';
 import { AuthPage } from './components/auth/AuthPage';
+import { SetPasswordModal } from './components/auth/SetPasswordModal';
 import { SupabaseStatusModal } from './components/common/SupabaseStatusModal';
 
 // Real-Time Chain-of-Custody Notifications
@@ -52,6 +54,13 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [supabaseModalOpen, setSupabaseModalOpen] = useState<boolean>(false);
   const [activeReceiptRequest, setActiveReceiptRequest] = useState<PickupRequest | null>(null);
+  const [setupToken, setSetupToken] = useState<string | null>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('setupToken');
+    } catch {
+      return null;
+    }
+  });
 
   // Deep linking props
   const [trackingLookupId, setTrackingLookupId] = useState<string>('');
@@ -213,16 +222,12 @@ export default function App() {
         {activeTab === 'home' && (
           <div>
             <Hero
-              onOpenPickupModal={() => { setPrefilledCentreId(undefined); setPickupModalOpen(true); }}
-              onExploreProcess={() => {
-                const el = document.getElementById('how-it-works');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
+              onOpenPickupModal={() => handleOpenPickupModal('recycle')}
+              onExploreRepair={() => handleOpenPickupModal('repair')}
             />
             <HowItWorks
-              onOpenAssistant={() => { setActiveTab('assistant'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              onOpenPickupModal={() => handleOpenPickupModal('recycle')}
               onExploreCentres={() => { setActiveTab('centres'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              onExploreMarketplace={() => { setActiveTab('marketplace'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
               onOpenTracking={() => { setActiveTab('track'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             />
             <AcceptedCategories
@@ -393,11 +398,29 @@ export default function App() {
         onClose={() => setSupabaseModalOpen(false)}
       />
 
+      {setupToken && (
+        <SetPasswordModal
+          setupToken={setupToken}
+          onClose={() => {
+            setSetupToken(null);
+            window.history.replaceState({}, '', window.location.pathname);
+          }}
+          onSuccess={(user) => {
+            setCurrentUser(user);
+            setSetupToken(null);
+            window.history.replaceState({}, '', window.location.pathname);
+            setActiveTab('dashboard');
+          }}
+        />
+      )}
+
       {/* Real-time Notification Toasts for Every Step */}
       <NotificationToast
         currentUser={currentUser}
         onViewTracking={handleTrackSearch}
       />
+
+      <Analytics />
 
     </div>
   );

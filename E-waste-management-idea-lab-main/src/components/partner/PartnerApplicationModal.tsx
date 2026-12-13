@@ -1,27 +1,18 @@
 import React, { useState } from 'react';
 import {
-  ShieldCheck,
-  Building2,
-  FileCheck2,
   X,
   CheckCircle2,
   AlertCircle,
   Truck,
   Wrench,
-  ArrowRight,
-  Clock,
-  Sparkles,
-  Lock,
   Mail,
   MapPin,
   Phone,
-  User as UserIcon
+  User as UserIcon,
+  Building2,
+  FileText
 } from 'lucide-react';
-import {
-  submitPartnerApplication,
-  switchUserRole,
-  ADMIN_CREDENTIALS
-} from '../../services/storage';
+import { submitPartnerApplicationServer } from '../../services/storage';
 
 interface Props {
   isOpen: boolean;
@@ -34,382 +25,238 @@ interface Props {
 export const PartnerApplicationModal: React.FC<Props> = ({
   isOpen,
   onClose,
-  targetRole = 'recycler',
-  onPartnerApprovedLaunch,
-  onOpenAdminChallenge
+  targetRole = 'recycler'
 }) => {
-  const [partnerType, setPartnerType] = useState<'Recycler' | 'Repairer'>(
-    targetRole === 'repair' ? 'Repairer' : 'Recycler'
-  );
-  const [shopName, setShopName] = useState('');
-  const [name, setName] = useState('');
+  const [requestedRole, setRequestedRole] = useState<'recycler' | 'repair'>(targetRole);
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [organization, setOrganization] = useState('');
   const [address, setAddress] = useState('');
+  const [details, setDetails] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedApp, setSubmittedApp] = useState<{
-    id: string;
-    shopName: string;
-    name: string;
-    email: string;
-    type: 'Recycler' | 'Repairer';
-  } | null>(null);
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
-    if (!shopName.trim() || !name.trim() || !email.trim() || !phone.trim() || !address.trim()) {
-      setErrorMessage('Please fill in all registration fields (Shop Name, Name, Email, Phone, Address, Type).');
-      return;
-    }
-
-    if (!email.includes('@')) {
-      setErrorMessage('Please enter a valid Gmail or work email address.');
+    if (!fullName.trim() || !email.trim() || !phone.trim() || !organization.trim() || !address.trim()) {
+      setErrorMessage('Please fill in all required fields.');
       return;
     }
 
     setIsSubmitting(true);
+    const res = await submitPartnerApplicationServer({
+      fullName: fullName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      requestedRole,
+      organization: organization.trim(),
+      address: address.trim(),
+      details: details.trim()
+    });
+    setIsSubmitting(false);
 
-    setTimeout(() => {
-      const newApp = submitPartnerApplication({
-        shopName: shopName.trim(),
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        address: address.trim(),
-        type: partnerType,
-        r2Certified: true
-      });
-
-      setIsSubmitting(false);
-      setSubmittedApp({
-        id: newApp.id,
-        shopName: newApp.shopName,
-        name: newApp.name,
-        email: newApp.email,
-        type: newApp.type
-      });
-    }, 450);
+    if (res.success && res.application) {
+      setSubmittedId(res.application.id);
+    } else {
+      setErrorMessage(res.error || 'Could not submit application.');
+    }
   };
 
-  const handleFastTrackDemo = () => {
-    const chosenRole = partnerType === 'Repairer' ? 'repair' : 'recycler';
-    switchUserRole(chosenRole);
-    if (onPartnerApprovedLaunch) {
-      onPartnerApprovedLaunch(chosenRole);
-    }
+  const handleResetAndClose = () => {
+    setSubmittedId(null);
+    setFullName('');
+    setEmail('');
+    setPhone('');
+    setOrganization('');
+    setAddress('');
+    setDetails('');
+    setErrorMessage('');
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start sm:items-center justify-center p-3 sm:p-4 bg-[#14532D]/50 backdrop-blur-sm animate-modal-in overflow-y-auto">
-      <div className="relative w-full max-w-xl my-auto bg-white border border-[#D5E3D8] rounded-2xl shadow-2xl p-4 sm:p-6 text-xs text-[#14532D] max-h-[92vh] overflow-y-auto box-border min-w-0">
-        
-        {/* Header */}
+    <div className="fixed inset-0 z-[100] flex items-start sm:items-center justify-center p-3 sm:p-4 bg-[#14532D]/40 backdrop-blur-sm animate-modal-in overflow-y-auto">
+      <div className="relative w-full max-w-lg my-auto glass-panel p-5 sm:p-6 text-xs text-[#14532D] max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between pb-4 border-b border-[#D5E3D8]">
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-              partnerType === 'Recycler'
-                ? 'bg-[#D1FAE5]/50 border-[#166534]/30 text-[#14532D]'
-                : 'bg-amber-50 border-amber-200 text-amber-700'
-            }`}>
-              {partnerType === 'Recycler' ? <Truck className="w-5 h-5" /> : <Wrench className="w-5 h-5" />}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#166534] font-semibold">
-                  Partner Registration
-                </span>
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-[#F8FAF7] border border-[#D5E3D8] text-[#5E7A68]">
-                  UN SDG 12
-                </span>
-              </div>
-              <h2 className="text-base sm:text-lg font-bold text-[#14532D] mt-0.5">
-                Register as a {partnerType === 'Recycler' ? 'Certified Recycler' : 'Authorized Repairer'}
-              </h2>
-            </div>
+          <div>
+            <span className="text-[11px] font-medium text-[#166534]">Partner Access Request</span>
+            <h2 className="text-lg font-semibold text-[#14532D] mt-0.5">
+              Request Recycler or Repairer Account
+            </h2>
           </div>
-
           <button
-            onClick={onClose}
-            className="p-1.5 text-[#5E7A68] hover:text-[#14532D] rounded-lg hover:bg-[#F8FAF7] transition-colors cursor-pointer"
+            onClick={handleResetAndClose}
+            className="p-1.5 text-[#5E7A68] hover:text-[#14532D] rounded-lg hover:bg-white/70 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {submittedApp ? (
-          /* Confirmation Screen */
-          <div className="py-6 space-y-5 text-center">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#D1FAE5]/50 border border-[#166534]/30 flex items-center justify-center text-[#14532D] shadow-sm">
-              <CheckCircle2 className="w-8 h-8 text-[#166534]" />
+        {submittedId ? (
+          <div className="py-8 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-[#D1FAE5] flex items-center justify-center mx-auto text-[#166534]">
+              <CheckCircle2 className="w-6 h-6" />
             </div>
-
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
-                <Clock className="w-3.5 h-3.5 text-amber-600" />
-                <span>STATUS: PENDING ADMIN APPROVAL</span>
-              </span>
-              <h3 className="text-xl font-bold text-[#14532D]">
-                Registration Request Submitted!
-              </h3>
-              <p className="text-[#5E7A68] text-xs max-w-md mx-auto leading-relaxed">
-                Your partner registration for <strong className="text-[#14532D]">{submittedApp.shopName}</strong> has been saved with status <strong className="text-amber-700">"Pending"</strong> in the database.
+              <h3 className="text-base font-semibold text-[#14532D]">Application Submitted</h3>
+              <p className="text-xs text-[#5E7A68] max-w-sm mx-auto leading-relaxed">
+                Your application (<span className="font-mono font-semibold text-[#14532D]">{submittedId}</span>) is now <strong>PENDING</strong> administrator review. Once approved, you will receive a secure link to set your own password.
               </p>
             </div>
-
-            <div className="p-4 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl max-w-md mx-auto space-y-2 text-left font-mono text-xs">
-              <div className="flex justify-between">
-                <span className="text-[#5E7A68]">Request ID:</span>
-                <strong className="text-[#166534] tabular-nums">{submittedApp.id}</strong>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#5E7A68]">Shop Name:</span>
-                <span className="text-[#14532D] font-semibold">{submittedApp.shopName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#5E7A68]">Applicant Name:</span>
-                <span className="text-[#14532D]">{submittedApp.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#5E7A68]">Registered Email:</span>
-                <span className="text-[#14532D] font-semibold">{submittedApp.email}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#5E7A68]">Partner Type:</span>
-                <span className="text-[#14532D]">{submittedApp.type}</span>
-              </div>
-            </div>
-
-            {/* Email Dispatch Notice */}
-            <div className="p-3.5 bg-[#D1FAE5]/30 border border-[#166534]/30 rounded-xl max-w-md mx-auto text-left space-y-1.5 text-xs">
-              <div className="flex items-center gap-2 font-semibold text-[#14532D] font-mono text-[11px]">
-                <Mail className="w-4 h-4 text-[#166534]" />
-                <span>Next Step: Admin Approval & Gmail Dispatch</span>
-              </div>
-              <p className="text-[#14532D]/85 text-[11px] leading-relaxed">
-                When the Admin reviews and clicks <strong>Accept</strong> in the Admin Dashboard, your unique <strong>Username</strong> and <strong>Temporary Password</strong> will be automatically generated and delivered to <strong>{submittedApp.email}</strong> via Gmail.
-              </p>
-            </div>
-
-            {/* Admin navigation for test evaluators */}
-            <div className="pt-2 flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
-              {onOpenAdminChallenge && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenAdminChallenge();
-                  }}
-                  className="flex-1 py-2.5 px-4 bg-[#166534] hover:bg-[#15803D] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm transition-colors"
-                >
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>Go to Admin View to Accept</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handleFastTrackDemo}
-                className="py-2.5 px-4 bg-[#F8FAF7] hover:bg-[#D5E3D8] border border-[#D5E3D8] text-[#14532D] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-              >
-                <span>Instant Demo Access</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
             <button
-              onClick={onClose}
-              className="text-xs text-[#5E7A68] hover:text-[#14532D] underline font-mono cursor-pointer"
+              onClick={handleResetAndClose}
+              className="px-5 py-2.5 glass-btn-primary text-xs font-semibold cursor-pointer"
             >
-              Close and return to portal
+              Done
             </button>
           </div>
         ) : (
-          /* Registration Form */
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            
-            <div className="p-3 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl flex items-start gap-2.5 text-[#5E7A68] text-[11px] leading-relaxed">
-              <Mail className="w-4 h-4 text-[#166534] shrink-0 mt-0.5" />
-              <div>
-                Fill in your details below. Once submitted, your registration request will be set to <strong className="text-amber-700">"Pending"</strong>. Upon Admin approval, your login credentials will be automatically sent to your Gmail.
-              </div>
-            </div>
-
             {errorMessage && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs flex items-center gap-2">
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-800 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
-            {/* Type: Recycler / Repairer */}
             <div>
-              <label className="block text-[#14532D] font-semibold mb-1.5">
-                Partner Type <span className="text-red-600">*</span>
-              </label>
-              <div className="grid grid-cols-2 gap-3">
+              <label className="block text-[#14532D] font-medium mb-1.5">Requested Role</label>
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setPartnerType('Recycler')}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                    partnerType === 'Recycler'
-                      ? 'bg-[#D1FAE5]/30 border-[#166534] text-[#14532D] shadow-xs'
-                      : 'bg-[#F8FAF7] border-[#D5E3D8] text-[#5E7A68] hover:border-[#166534]/40'
+                  onClick={() => setRequestedRole('recycler')}
+                  className={`p-3 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer transition-all ${
+                    requestedRole === 'recycler'
+                      ? 'bg-[#D1FAE5]/60 border-[#166534] text-[#14532D] font-semibold'
+                      : 'bg-white/70 border-[#D5E3D8] text-[#5E7A68]'
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-bold text-xs text-[#14532D]">
-                    <Truck className="w-4 h-4 text-[#166534]" />
-                    <span>Recycler</span>
-                  </div>
-                  <div className="text-[10px] text-[#5E7A68] mt-1">
-                    Accept pickups for smelting & material recovery
-                  </div>
+                  <Truck className="w-4 h-4 text-[#166534]" />
+                  <span>Recycler</span>
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => setPartnerType('Repairer')}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                    partnerType === 'Repairer'
-                      ? 'bg-amber-50 border-amber-500 text-[#14532D] shadow-xs'
-                      : 'bg-[#F8FAF7] border-[#D5E3D8] text-[#5E7A68] hover:border-amber-400'
+                  onClick={() => setRequestedRole('repair')}
+                  className={`p-3 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer transition-all ${
+                    requestedRole === 'repair'
+                      ? 'bg-[#D1FAE5]/60 border-[#166534] text-[#14532D] font-semibold'
+                      : 'bg-white/70 border-[#D5E3D8] text-[#5E7A68]'
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-bold text-xs text-[#14532D]">
-                    <Wrench className="w-4 h-4 text-amber-600" />
-                    <span>Repairer</span>
-                  </div>
-                  <div className="text-[10px] text-[#5E7A68] mt-1">
-                    Diagnose, refurbish & test citizen devices
-                  </div>
+                  <Wrench className="w-4 h-4 text-[#166534]" />
+                  <span>Repairer</span>
                 </button>
               </div>
             </div>
 
-            {/* Shop Name */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[#14532D] font-medium mb-1">Full Name *</label>
+                <div className="relative">
+                  <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#5E7A68]" />
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Full name"
+                    className="w-full pl-8 pr-3 py-2 glass-input text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[#14532D] font-medium mb-1">Email *</label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#5E7A68]" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="contact@organization.org"
+                    className="w-full pl-8 pr-3 py-2 glass-input text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[#14532D] font-medium mb-1">Phone Number *</label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#5E7A68]" />
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+1 (555) 000-0000"
+                    className="w-full pl-8 pr-3 py-2 glass-input text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[#14532D] font-medium mb-1">Organization / Business *</label>
+                <div className="relative">
+                  <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#5E7A68]" />
+                  <input
+                    type="text"
+                    required
+                    value={organization}
+                    onChange={(e) => setOrganization(e.target.value)}
+                    placeholder="Facility or shop name"
+                    className="w-full pl-8 pr-3 py-2 glass-input text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div>
-              <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-[#5E7A68]" />
-                <span>Shop Name <span className="text-red-600">*</span></span>
-              </label>
-              <input
-                type="text"
-                required
-                value={shopName}
-                onChange={(e) => setShopName(e.target.value)}
-                placeholder={partnerType === 'Recycler' ? 'e.g. GreenTech Smelting & E-Waste Solutions' : 'e.g. MicroFix Electronics Repair Lab'}
-                className="w-full px-3 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono text-xs box-border"
-              />
-            </div>
-
-            {/* Contact Person Name & Email */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1.5">
-                  <UserIcon className="w-3.5 h-3.5 text-[#5E7A68]" />
-                  <span>Name (Contact Person) <span className="text-red-600">*</span></span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Marcus Vance"
-                  className="w-full px-3 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white text-xs box-border"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#5E7A68]" />
-                  <span>Email (Gmail for Credentials) <span className="text-red-600">*</span></span>
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. partner.business@gmail.com"
-                  className="w-full px-3 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono text-xs box-border"
-                />
-              </div>
-            </div>
-
-            {/* Phone & Address */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-[#5E7A68]" />
-                  <span>Phone Number <span className="text-red-600">*</span></span>
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+1 (555) 345-6789"
-                  className="w-full px-3 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono text-xs box-border"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[#14532D] font-semibold mb-1 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#5E7A68]" />
-                  <span>Address <span className="text-red-600">*</span></span>
-                </label>
+              <label className="block text-[#14532D] font-medium mb-1">Address *</label>
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#5E7A68]" />
                 <input
                   type="text"
                   required
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="e.g. 400 Industrial Pkwy, West Eco-Park"
-                  className="w-full px-3 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white text-xs box-border"
+                  placeholder="Street address and city"
+                  className="w-full pl-8 pr-3 py-2 glass-input text-xs"
                 />
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleFastTrackDemo}
-                className="text-xs text-[#166534] hover:underline font-mono cursor-pointer font-semibold"
-              >
-                ⚡ Fast-track with Demo Account
-              </button>
-
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="flex-1 sm:flex-initial px-4 py-2 bg-[#F8FAF7] hover:bg-[#D5E3D8] border border-[#D5E3D8] text-[#14532D] rounded-xl text-xs cursor-pointer font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 sm:flex-initial px-5 py-2.5 bg-[#166534] hover:bg-[#15803D] disabled:opacity-50 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-colors"
-                >
-                  {isSubmitting ? (
-                    <span>Registering...</span>
-                  ) : (
-                    <>
-                      <FileCheck2 className="w-3.5 h-3.5" />
-                      <span>Submit Registration Request</span>
-                    </>
-                  )}
-                </button>
+            <div>
+              <label className="block text-[#14532D] font-medium mb-1">Relevant Details</label>
+              <div className="relative">
+                <FileText className="absolute left-3 top-3 w-3.5 h-3.5 text-[#5E7A68]" />
+                <textarea
+                  rows={3}
+                  value={details}
+                  onChange={(e) => setDetails(e.target.value)}
+                  placeholder="Supported device categories, service capacity, or certifications..."
+                  className="w-full pl-8 pr-3 py-2 glass-input text-xs"
+                />
               </div>
             </div>
 
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full py-2.5 px-4 glass-btn-primary font-semibold cursor-pointer disabled:opacity-60"
+            >
+              {isSubmitting ? 'Submitting Application...' : 'Submit Account Request'}
+            </button>
           </form>
         )}
-
       </div>
     </div>
   );

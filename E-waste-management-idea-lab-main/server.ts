@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
 
+dotenv.config({ path: '.env.local' });
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -71,15 +72,14 @@ const requireAuth = async (req: AuthenticatedRequest, res: Response, next: NextF
     return next();
   }
 
-  // 2. Fallback: Verify Supabase Auth JWT
+  // 2. Fallback: Verify Supabase Auth JWT (strictly citizen unless partner_accounts is ACTIVE)
   try {
     const { data, error } = await supabase.auth.getUser(token);
     if (!error && data?.user) {
-      const metaRole = (data.user.user_metadata?.role as AuthSessionUser['role']) || 'citizen';
       req.authUser = {
         userId: data.user.id,
         email: data.user.email || '',
-        role: metaRole,
+        role: 'citizen',
         exp: Date.now() + 3600 * 1000
       };
       return next();
@@ -92,6 +92,100 @@ const requireAuth = async (req: AuthenticatedRequest, res: Response, next: NextF
     success: false,
     error: 'Invalid or expired session token. Please sign in again.'
   });
+};
+
+const requireAdmin = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  if (!req.authUser || req.authUser.role !== 'admin') {
+    return res.status(403).json({
+      success: false,
+      error: 'Administrator authorization required.'
+    });
+  }
+  return next();
+};
+
+const hashPassword = (password: string): string => {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+};
+
+const verifyPassword = (password: string, storedHash: string): boolean => {
+  try {
+    const [salt, hash] = storedHash.split(':');
+    if (!salt || !hash) return false;
+    const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+    if (derived.length !== hash.length) return false;
+    return crypto.timingSafeEqual(Buffer.from(derived, 'hex'), Buffer.from(hash, 'hex'));
+  } catch {
+    return false;
+  }
+};
+
+const hashToken = (raw: string): string =>
+  crypto.createHash('sha256').update(raw).digest('hex');
+
+interface PartnerApplicationRecord {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  requestedRole: 'recycler' | 'repair';
+  organization: string;
+  address: string;
+  details: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  reviewedBy?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
+interface PartnerAccountRecord {
+  id: string;
+  applicationId: string;
+  email: string;
+  fullName: string;
+  role: 'recycler' | 'repair';
+  organization: string;
+  phone: string;
+  address: string;
+  passwordHash?: string;
+  setupTokenHash?: string;
+  setupTokenExpiresAt?: string;
+  status: 'PENDING_SETUP' | 'ACTIVE' | 'REJECTED';
+  createdAt: string;
+  updatedAt: string;
+}
+
+const PARTNER_STORE_FILE = process.env.VERCEL
+  ? path.join('/tmp', 'partner_store.json')
+  : path.resolve(__dirname, 'data', 'partner_store.json');
+
+const loadPartnerStore = (): { applications: PartnerApplicationRecord[]; accounts: PartnerAccountRecord[] } => {
+  try {
+    if (fs.existsSync(PARTNER_STORE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(PARTNER_STORE_FILE, 'utf-8'));
+      return {
+        applications: Array.isArray(parsed.applications) ? parsed.applications : [],
+        accounts: Array.isArray(parsed.accounts) ? parsed.accounts : []
+      };
+    }
+  } catch (err) {
+    console.error('[Server] Error reading partner store:', err);
+  }
+  return { applications: [], accounts: [] };
+};
+
+const savePartnerStore = (store: { applications: PartnerApplicationRecord[]; accounts: PartnerAccountRecord[] }) => {
+  try {
+    const dir = path.dirname(PARTNER_STORE_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(PARTNER_STORE_FILE, JSON.stringify(store, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('[Server] Error saving partner store:', err);
+  }
 };
 
 // Body parsing (supports compressed base64 device image uploads)
@@ -124,8 +218,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 // Supabase backend client
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://fttrvueobakkskoccvvm.supabase.co';
-const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_rBLUw3GHuQ5iZk9TdrctLw_q2E3ir-O';
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_rBLUw3GHuQ5iZk9TdrctLw_q2E3ir-O';
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // Helper to instantiate Gmail SMTP transporter
 const getGmailTransporter = () => {
@@ -150,56 +244,20 @@ app.get('/api/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// 1d. Issue authenticated session token for tracking & pickup API access
+// 1d. Issue authenticated session token ONLY for verified Citizens (never Admin/Partner)
 app.post('/api/auth/session', async (req: Request, res: Response) => {
   try {
-    const { supabaseAccessToken, userId, email, role = 'citizen', adminPasscode } = req.body || {};
+    const { supabaseAccessToken, userId, email } = req.body || {};
 
     if (supabaseAccessToken) {
       const { data, error } = await supabase.auth.getUser(supabaseAccessToken);
       if (error || !data?.user) {
         return res.status(401).json({ success: false, error: 'Invalid Supabase session.' });
       }
-      const resolvedRole = (data.user.user_metadata?.role as AuthSessionUser['role']) || 'citizen';
       const token = signSessionToken({
         userId: data.user.id,
         email: data.user.email || '',
-        role: resolvedRole
-      });
-      return res.json({ success: true, token });
-    }
-
-    if (role === 'admin') {
-      const validAdminPasses = [
-        'admin@2026',
-        'admin123',
-        'admin@sdg2026!',
-        'sdg-2026',
-        'admin',
-        'adminewaste@123'
-      ];
-      if (process.env.ADMIN_PASSCODE) {
-        validAdminPasses.push(process.env.ADMIN_PASSCODE.toLowerCase());
-      }
-      if (!adminPasscode || !validAdminPasses.includes(String(adminPasscode).trim().toLowerCase())) {
-        return res.status(403).json({ success: false, error: 'Invalid administrator credentials.' });
-      }
-      const token = signSessionToken({
-        userId: userId || 'usr_admin_01',
-        email: email || 'admin@ecycle-ai.org',
-        role: 'admin'
-      });
-      return res.json({ success: true, token });
-    }
-
-    if (role === 'recycler' || role === 'repair') {
-      if (!userId) {
-        return res.status(400).json({ success: false, error: 'Partner ID required.' });
-      }
-      const token = signSessionToken({
-        userId,
-        email: email || '',
-        role
+        role: 'citizen'
       });
       return res.json({ success: true, token });
     }
@@ -216,6 +274,573 @@ app.post('/api/auth/session', async (req: Request, res: Response) => {
     return res.json({ success: true, token });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err?.message || 'Failed to issue session' });
+  }
+});
+
+// 1e. Private Administrator Login (Server-verified via env credentials)
+app.post('/api/auth/admin-login', (req: Request, res: Response) => {
+  const { adminId, password } = req.body || {};
+  const configuredAdminId = (process.env.ADMIN_ID || 'admin@ecycle-ai.org').trim().toLowerCase();
+  const configuredPasswordHash = process.env.ADMIN_PASSWORD_HASH?.trim();
+  const configuredPassword = (process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSCODE || '').trim();
+
+  if (!configuredPasswordHash && !configuredPassword) {
+    return res.status(503).json({
+      success: false,
+      error: 'Administrator credentials are not configured on the server. Set ADMIN_ID and ADMIN_PASSWORD in your environment.'
+    });
+  }
+
+  if (!adminId || !password) {
+    return res.status(400).json({ success: false, error: 'Administrator ID and password are required.' });
+  }
+
+  const idMatches = String(adminId).trim().toLowerCase() === configuredAdminId;
+  let passMatches = false;
+  if (configuredPasswordHash) {
+    passMatches = verifyPassword(String(password), configuredPasswordHash);
+  } else if (configuredPassword) {
+    const a = Buffer.from(String(password));
+    const b = Buffer.from(configuredPassword);
+    passMatches = a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+
+  if (!idMatches || !passMatches) {
+    return res.status(401).json({ success: false, error: 'Invalid Administrator ID or password.' });
+  }
+
+  const adminUser = {
+    id: 'usr_admin_01',
+    name: 'Platform Administrator',
+    email: configuredAdminId,
+    role: 'admin' as const,
+    organization: 'E-Cycle AI Governance',
+    ecoPoints: 0,
+    carbonSavedKg: 0,
+    devicesRecycled: 0,
+    phone: '',
+    address: 'Administration'
+  };
+
+  const token = signSessionToken({
+    userId: adminUser.id,
+    email: adminUser.email,
+    role: 'admin'
+  });
+
+  return res.json({ success: true, user: adminUser, token });
+});
+
+// 1f. Submit Recycler or Repairer Account Access Application (Public -> PENDING)
+app.post('/api/partner-applications', async (req: Request, res: Response) => {
+  try {
+    const { fullName, email, phone, requestedRole, organization, address, details } = req.body || {};
+    if (!fullName || !email || !phone || !requestedRole || !organization || !address) {
+      return res.status(400).json({
+        success: false,
+        error: 'Full name, email, phone, requested role, organization, and address are required.'
+      });
+    }
+    if (requestedRole !== 'recycler' && requestedRole !== 'repair') {
+      return res.status(400).json({
+        success: false,
+        error: 'Requested role must be either recycler or repair.'
+      });
+    }
+
+    const cleanEmail = String(email).trim().toLowerCase();
+    const store = loadPartnerStore();
+    const existingPending = store.applications.find(
+      a => a.email.toLowerCase() === cleanEmail && (a.status === 'PENDING' || a.status === 'APPROVED')
+    );
+    if (existingPending) {
+      return res.status(409).json({
+        success: false,
+        error: existingPending.status === 'APPROVED'
+          ? 'An application for this email is already approved. Check your email for the password setup link.'
+          : 'An application for this email is already pending administrator review.'
+      });
+    }
+
+    const newApp: PartnerApplicationRecord = {
+      id: `APP-${Date.now().toString().slice(-6)}`,
+      fullName: String(fullName).trim(),
+      email: cleanEmail,
+      phone: String(phone).trim(),
+      requestedRole,
+      organization: String(organization).trim(),
+      address: String(address).trim(),
+      details: String(details || '').trim(),
+      status: 'PENDING',
+      createdAt: new Date().toISOString()
+    };
+
+    store.applications.unshift(newApp);
+    savePartnerStore(store);
+
+    try {
+      await supabase.from('partner_applications').insert([{
+        id: newApp.id,
+        full_name: newApp.fullName,
+        email: newApp.email,
+        phone: newApp.phone,
+        requested_role: newApp.requestedRole,
+        organization: newApp.organization,
+        address: newApp.address,
+        details: newApp.details,
+        status: 'PENDING',
+        created_at: newApp.createdAt
+      }]);
+    } catch (sbErr) {
+      console.warn('[Server] Supabase partner_applications insert warning:', sbErr);
+    }
+
+    return res.status(201).json({ success: true, application: newApp });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Failed to submit application.' });
+  }
+});
+
+// 1g. Admin: List Partner Applications
+app.get('/api/admin/applications', requireAuth, requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+  const store = loadPartnerStore();
+  const map = new Map<string, PartnerApplicationRecord>();
+  store.applications.forEach(a => map.set(a.id, a));
+
+  try {
+    const { data, error } = await supabase
+      .from('partner_applications')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (!error && Array.isArray(data)) {
+      data.forEach((row: any) => {
+        if (!map.has(row.id)) {
+          map.set(row.id, {
+            id: row.id,
+            fullName: row.full_name,
+            email: row.email,
+            phone: row.phone,
+            requestedRole: row.requested_role,
+            organization: row.organization,
+            address: row.address,
+            details: row.details || '',
+            status: row.status,
+            reviewedBy: row.reviewed_by || undefined,
+            reviewedAt: row.reviewed_at || undefined,
+            createdAt: row.created_at
+          });
+        }
+      });
+    }
+  } catch {
+    // Fallback to server store
+  }
+
+  const applications = Array.from(map.values()).sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+  return res.json({ success: true, applications });
+});
+
+// 1h. Admin: List Citizens
+app.get('/api/admin/citizens', requireAuth, requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+  const citizensMap = new Map<string, any>();
+
+  try {
+    const { data, error } = await supabase.from('profiles').select('*').eq('role', 'citizen');
+    if (!error && Array.isArray(data)) {
+      data.forEach((p: any) => {
+        citizensMap.set(p.email || p.id, {
+          id: p.id,
+          name: p.name,
+          email: p.email,
+          phone: p.phone,
+          address: p.address,
+          ecoPoints: p.eco_points || 0,
+          createdAt: p.created_at
+        });
+      });
+    }
+  } catch {
+    // Ignore Supabase read errors
+  }
+
+  // Also include citizens from requests
+  loadServerRequests().forEach((r: any) => {
+    const key = r.userEmail || r.userId;
+    if (key && !citizensMap.has(key)) {
+      citizensMap.set(key, {
+        id: r.userId,
+        name: r.userName,
+        email: r.userEmail,
+        phone: r.userPhone,
+        address: r.address,
+        ecoPoints: 0,
+        createdAt: r.submittedAt || r.createdAt
+      });
+    }
+  });
+
+  return res.json({ success: true, citizens: Array.from(citizensMap.values()) });
+});
+
+// 1i. Admin: Approve Partner Application -> Generate Login ID & Password, Activate & Sync to Supabase
+app.post('/api/admin/applications/:id/approve', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const store = loadPartnerStore();
+    let appIndex = store.applications.findIndex(a => a.id === id);
+
+    if (appIndex < 0) {
+      const { data: sbApp } = await supabase
+        .from('partner_applications')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (sbApp) {
+        store.applications.unshift({
+          id: sbApp.id,
+          fullName: sbApp.full_name,
+          email: sbApp.email,
+          phone: sbApp.phone,
+          requestedRole: sbApp.requested_role,
+          organization: sbApp.organization,
+          address: sbApp.address,
+          details: sbApp.details || '',
+          status: sbApp.status,
+          reviewedBy: sbApp.reviewed_by || undefined,
+          reviewedAt: sbApp.reviewed_at || undefined,
+          createdAt: sbApp.created_at
+        });
+        appIndex = 0;
+      }
+    }
+
+    if (appIndex < 0) {
+      return res.status(404).json({ success: false, error: 'Application not found.' });
+    }
+
+    const application = store.applications[appIndex];
+    const nowIso = new Date().toISOString();
+    application.status = 'APPROVED';
+    application.reviewedBy = req.authUser!.email;
+    application.reviewedAt = nowIso;
+
+    const prefix = application.requestedRole === 'repair' ? 'REP' : 'REC';
+    const randomDigits = Math.floor(1000 + Math.random() * 9000);
+    const loginId = `${prefix}-${new Date().getFullYear()}-${randomDigits}`;
+    const generatedPassword = `ECY-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const passwordHash = hashPassword(generatedPassword);
+
+    let account = store.accounts.find(acc => acc.email.toLowerCase() === application.email.toLowerCase());
+    if (!account) {
+      account = {
+        id: loginId,
+        applicationId: application.id,
+        email: application.email,
+        fullName: application.fullName,
+        role: application.requestedRole,
+        organization: application.organization,
+        phone: application.phone,
+        address: application.address,
+        passwordHash,
+        status: 'ACTIVE',
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+      store.accounts.unshift(account);
+    } else {
+      account.status = 'ACTIVE';
+      account.role = application.requestedRole;
+      account.passwordHash = passwordHash;
+      account.updatedAt = nowIso;
+    }
+
+    savePartnerStore(store);
+
+    let supabaseSynced = false;
+    try {
+      await supabase.from('partner_applications').update({
+        status: 'APPROVED',
+        reviewed_by: req.authUser!.email,
+        reviewed_at: nowIso
+      }).eq('id', application.id);
+
+      const { error: accErr } = await supabase.from('partner_accounts').upsert([{
+        id: account.id,
+        application_id: application.id,
+        email: account.email,
+        full_name: account.fullName,
+        role: account.role,
+        organization: account.organization,
+        phone: account.phone,
+        address: account.address,
+        password_hash: passwordHash,
+        status: 'ACTIVE',
+        updated_at: nowIso
+      }], { onConflict: 'email' });
+      supabaseSynced = !accErr;
+      if (accErr) {
+        console.warn('[Server] Supabase partner_accounts upsert warning:', accErr.message);
+      }
+    } catch (sbErr) {
+      console.warn('[Server] Supabase approve sync warning:', sbErr);
+    }
+
+    let emailSent = false;
+    const transporter = getGmailTransporter();
+    if (transporter) {
+      try {
+        await transporter.sendMail({
+          from: `"E-Cycle AI Governance" <${process.env.GMAIL_USER}>`,
+          to: application.email,
+          subject: `Approved: Your ${application.requestedRole === 'repair' ? 'Repairer' : 'Recycler'} Shop Credentials — E-Cycle AI`,
+          html: `
+            <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#F8FAF7;border:1px solid #D5E3D8;border-radius:16px;color:#14532D;">
+              <h2 style="margin:0 0 12px 0;color:#166534;">Shop Registration Approved</h2>
+              <p>Hello ${application.fullName},</p>
+              <p>Your <strong>${application.requestedRole === 'repair' ? 'Repair Shop' : 'Recycling Facility'}</strong> application for <strong>${application.organization}</strong> has been approved.</p>
+              <div style="background:#FFFFFF;border:1px solid #D5E3D8;border-radius:12px;padding:16px;margin:16px 0;font-family:monospace;">
+                <p style="margin:4px 0;"><strong>Login ID:</strong> ${account.id}</p>
+                <p style="margin:4px 0;"><strong>Email:</strong> ${account.email}</p>
+                <p style="margin:4px 0;"><strong>Password:</strong> ${generatedPassword}</p>
+              </div>
+              <p style="font-size:12px;color:#5E7A68;">Sign in via the ${application.requestedRole === 'repair' ? 'Repairer Portal' : 'Recycler Portal'} using your Login ID or Email and the password above.</p>
+            </div>
+          `
+        });
+        emailSent = true;
+      } catch (mailErr) {
+        console.warn('[Server] Failed to send credentials email:', mailErr);
+      }
+    }
+
+    return res.json({
+      success: true,
+      application,
+      emailSent,
+      supabaseSynced,
+      credentials: {
+        loginId: account.id,
+        email: account.email,
+        password: generatedPassword,
+        role: account.role,
+        organization: account.organization
+      }
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Failed to approve application.' });
+  }
+});
+
+// 1j. Admin: Reject Partner Application
+app.post('/api/admin/applications/:id/reject', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const store = loadPartnerStore();
+    const appIndex = store.applications.findIndex(a => a.id === id);
+    if (appIndex < 0) {
+      return res.status(404).json({ success: false, error: 'Application not found.' });
+    }
+
+    const nowIso = new Date().toISOString();
+    const application = store.applications[appIndex];
+    application.status = 'REJECTED';
+    application.reviewedBy = req.authUser!.email;
+    application.reviewedAt = nowIso;
+
+    const account = store.accounts.find(acc => acc.email.toLowerCase() === application.email.toLowerCase());
+    if (account) {
+      account.status = 'REJECTED';
+      account.setupTokenHash = undefined;
+      account.updatedAt = nowIso;
+    }
+    savePartnerStore(store);
+
+    try {
+      await supabase.from('partner_applications').update({
+        status: 'REJECTED',
+        reviewed_by: req.authUser!.email,
+        reviewed_at: nowIso
+      }).eq('id', application.id);
+      if (account) {
+        await supabase.from('partner_accounts').update({
+          status: 'REJECTED',
+          setup_token_hash: null,
+          updated_at: nowIso
+        }).eq('email', account.email);
+      }
+    } catch (sbErr) {
+      console.warn('[Server] Supabase reject sync warning:', sbErr);
+    }
+
+    return res.json({ success: true, application });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Failed to reject application.' });
+  }
+});
+
+// 1k. Partner Password Setup (via one-time token from Admin approval)
+app.post('/api/auth/partner-setup', async (req: Request, res: Response) => {
+  try {
+    const { token, password } = req.body || {};
+    if (!token || !password || String(password).length < 8) {
+      return res.status(400).json({
+        success: false,
+        error: 'A valid setup token and a password of at least 8 characters are required.'
+      });
+    }
+
+    const incomingHash = hashToken(String(token).trim());
+    const store = loadPartnerStore();
+    const account = store.accounts.find(a => a.setupTokenHash === incomingHash);
+
+    if (!account) {
+      return res.status(400).json({ success: false, error: 'Invalid or already used password setup link.' });
+    }
+    if (account.status === 'REJECTED') {
+      return res.status(403).json({ success: false, error: 'This partner application was rejected.' });
+    }
+    if (account.setupTokenExpiresAt && new Date(account.setupTokenExpiresAt).getTime() < Date.now()) {
+      return res.status(400).json({ success: false, error: 'This setup link has expired. Ask the administrator to re-approve.' });
+    }
+
+    const pwHash = hashPassword(String(password));
+    const nowIso = new Date().toISOString();
+    account.passwordHash = pwHash;
+    account.setupTokenHash = undefined;
+    account.setupTokenExpiresAt = undefined;
+    account.status = 'ACTIVE';
+    account.updatedAt = nowIso;
+    savePartnerStore(store);
+
+    try {
+      await supabase.from('partner_accounts').update({
+        password_hash: pwHash,
+        setup_token_hash: null,
+        setup_token_expires_at: null,
+        status: 'ACTIVE',
+        updated_at: nowIso
+      }).eq('email', account.email);
+    } catch {
+      // Ignore Supabase sync error
+    }
+
+    const user = {
+      id: account.id,
+      name: account.fullName,
+      email: account.email,
+      role: account.role,
+      organization: account.organization,
+      phone: account.phone,
+      address: account.address,
+      ecoPoints: 0,
+      carbonSavedKg: 0,
+      devicesRecycled: 0
+    };
+
+    const sessionToken = signSessionToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role
+    });
+
+    return res.json({ success: true, user, token: sessionToken });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Failed to complete password setup.' });
+  }
+});
+
+// 1l. Partner Login (Approved & Active Accounts Only — accepts Login ID or Email)
+app.post('/api/auth/partner-login', async (req: Request, res: Response) => {
+  try {
+    const { email, loginId, password, expectedRole } = req.body || {};
+    const identifier = String(loginId || email || '').trim();
+    if (!identifier || !password) {
+      return res.status(400).json({ success: false, error: 'Login ID / Email and password are required.' });
+    }
+
+    const cleanIdentifier = identifier.toLowerCase();
+    const store = loadPartnerStore();
+    let account = store.accounts.find(
+      a => a.email.toLowerCase() === cleanIdentifier || a.id.toLowerCase() === cleanIdentifier
+    );
+
+    if (!account) {
+      try {
+        const { data: sbAccount } = await supabase
+          .from('partner_accounts')
+          .select('*')
+          .or(`email.ilike.${cleanIdentifier},id.ilike.${cleanIdentifier}`)
+          .maybeSingle();
+        if (sbAccount) {
+          account = {
+            id: sbAccount.id,
+            applicationId: sbAccount.application_id,
+            email: sbAccount.email,
+            fullName: sbAccount.full_name,
+            role: sbAccount.role,
+            organization: sbAccount.organization,
+            phone: sbAccount.phone || '',
+            address: sbAccount.address || '',
+            passwordHash: sbAccount.password_hash || undefined,
+            status: sbAccount.status,
+            createdAt: sbAccount.created_at,
+            updatedAt: sbAccount.updated_at
+          };
+        }
+      } catch {
+        // Ignore Supabase lookup fallback errors
+      }
+    }
+
+    if (!account) {
+      const pendingApp = store.applications.find(a => a.email.toLowerCase() === cleanIdentifier);
+      if (pendingApp?.status === 'PENDING') {
+        return res.status(403).json({ success: false, error: 'Your application is still pending administrator approval.' });
+      }
+      if (pendingApp?.status === 'REJECTED') {
+        return res.status(403).json({ success: false, error: 'Your partner application was rejected by the administrator.' });
+      }
+      return res.status(401).json({ success: false, error: 'No approved partner account found for this ID or email.' });
+    }
+
+    if (account.status === 'REJECTED') {
+      return res.status(403).json({ success: false, error: 'Your partner account has been rejected.' });
+    }
+    if (account.status === 'PENDING_SETUP' || !account.passwordHash) {
+      return res.status(403).json({ success: false, error: 'Please complete account setup before signing in.' });
+    }
+    if (expectedRole && account.role !== expectedRole) {
+      return res.status(403).json({ success: false, error: `This account is registered as a ${account.role}, not a ${expectedRole}.` });
+    }
+
+    if (!verifyPassword(String(password), account.passwordHash)) {
+      return res.status(401).json({ success: false, error: 'Invalid Login ID / email or password.' });
+    }
+
+    const user = {
+      id: account.id,
+      name: account.fullName,
+      email: account.email,
+      role: account.role,
+      organization: account.organization,
+      phone: account.phone,
+      address: account.address,
+      ecoPoints: 0,
+      carbonSavedKg: 0,
+      devicesRecycled: 0
+    };
+
+    const token = signSessionToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role
+    });
+
+    return res.json({ success: true, user, token });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Partner login failed.' });
   }
 });
 
@@ -652,7 +1277,9 @@ Admin Directorate
    (Guaranteed backend persistence & multi-role sync between Citizen, Recycler, Admin)
    ============================================================================ */
 
-const REQUESTS_FILE = path.resolve(__dirname, 'data', 'recycle_requests.json');
+const REQUESTS_FILE = process.env.VERCEL
+  ? path.join('/tmp', 'recycle_requests.json')
+  : path.resolve(__dirname, 'data', 'recycle_requests.json');
 
 const loadServerRequests = (): any[] => {
   try {
@@ -897,11 +1524,22 @@ app.get('/api/requests', requireAuth, async (req: AuthenticatedRequest, res: Res
 
     let all = Array.from(requestsMap.values());
 
-    // Enforce user-level isolation for citizens
+    // Enforce strict role-based isolation & routing
     if (authUser.role === 'citizen') {
       all = all.filter(r =>
         r.userId === authUser.userId ||
         (authUser.email && r.userEmail?.toLowerCase() === authUser.email.toLowerCase())
+      );
+    } else if (authUser.role === 'recycler') {
+      all = all.filter(r =>
+        !r.disposalPreference ||
+        r.disposalPreference === 'recycle' ||
+        r.disposalPreference === 'donation'
+      );
+    } else if (authUser.role === 'repair') {
+      all = all.filter(r =>
+        r.disposalPreference === 'repair' ||
+        r.disposalPreference === 'refurbish'
       );
     } else if (userId && typeof userId === 'string') {
       all = all.filter(r => r.userId === userId);
@@ -958,6 +1596,14 @@ app.patch('/api/requests/:id', requireAuth, async (req: AuthenticatedRequest, re
       }
       if (updates.status && updates.status !== 'cancelled') {
         return res.status(403).json({ success: false, error: 'Citizens can only cancel their own pending requests.' });
+      }
+    } else if (authUser.role === 'recycler') {
+      if (current.disposalPreference === 'repair' || current.disposalPreference === 'refurbish') {
+        return res.status(403).json({ success: false, error: 'Recyclers cannot modify repair requests.' });
+      }
+    } else if (authUser.role === 'repair') {
+      if (current.disposalPreference !== 'repair' && current.disposalPreference !== 'refurbish') {
+        return res.status(403).json({ success: false, error: 'Repairers cannot modify recycle requests.' });
       }
     }
 
@@ -1092,4 +1738,8 @@ async function startServer() {
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;

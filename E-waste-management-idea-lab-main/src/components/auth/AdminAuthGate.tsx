@@ -7,17 +7,11 @@ import {
   EyeOff,
   AlertCircle,
   CheckCircle2,
-  Sparkles,
   ArrowRight,
-  ShieldAlert,
   Terminal,
   LogOut
 } from 'lucide-react';
-import {
-  ADMIN_CREDENTIALS,
-  verifyAdminCredentials,
-  switchUserRole
-} from '../../services/storage';
+import { loginAdminServer } from '../../services/storage';
 
 interface Props {
   onUnlockSuccess: () => void;
@@ -27,214 +21,128 @@ interface Props {
 export const AdminAuthGate: React.FC<Props> = ({ onUnlockSuccess, onCancel }) => {
   const [adminId, setAdminId] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
-  const [twoFactorCode, setTwoFactorCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
     setSuccessMessage('');
 
-    if (!adminId.trim()) {
-      setErrorMessage('Please enter your Administrator ID or institutional email.');
-      return;
-    }
-
-    if (!adminPassword.trim()) {
-      setErrorMessage('Please enter your Administrator password.');
+    if (!adminId.trim() || !adminPassword.trim()) {
+      setErrorMessage('Please enter both your Administrator ID and password.');
       return;
     }
 
     setIsVerifying(true);
+    const res = await loginAdminServer(adminId, adminPassword);
+    setIsVerifying(false);
 
-    setTimeout(() => {
-      const isValid = verifyAdminCredentials(adminId, adminPassword, twoFactorCode);
-
-      if (isValid) {
-        setSuccessMessage('Cryptographic handshake confirmed. Clearance Level 4 granted.');
-        setTimeout(() => {
-          setIsVerifying(false);
-          onUnlockSuccess();
-        }, 600);
-      } else {
-        setIsVerifying(false);
-        setErrorMessage(
-          'Access Denied: Invalid Administrator ID or Password. Check authorized credentials below.'
-        );
-      }
-    }, 400);
-  };
-
-  const handleAutofill = () => {
-    setAdminId(ADMIN_CREDENTIALS.id);
-    setAdminPassword(ADMIN_CREDENTIALS.password);
-    setTwoFactorCode(ADMIN_CREDENTIALS.twoFactorToken);
-    setErrorMessage('');
+    if (res.success) {
+      setSuccessMessage('Administrator session verified.');
+      setTimeout(() => onUnlockSuccess(), 350);
+    } else {
+      setErrorMessage(res.error || 'Access denied: invalid Administrator ID or password.');
+    }
   };
 
   return (
-    <div className="max-w-xl mx-auto my-8 p-6 sm:p-8 bg-white border border-[#D5E3D8] rounded-2xl shadow-lg relative overflow-hidden text-xs text-[#14532D]">
-      {/* Subtle ambient glow */}
-      <div className="absolute top-0 right-0 w-72 h-72 bg-[#D1FAE5]/30 blur-3xl pointer-events-none -z-10" />
-      <div className="absolute bottom-0 left-0 w-72 h-72 bg-[#166534]/10 blur-3xl pointer-events-none -z-10" />
-
-      {/* Top Directorate Header */}
+    <div className="max-w-md mx-auto my-8 p-6 sm:p-8 glass-panel text-xs text-[#14532D]">
       <div className="text-center space-y-3 pb-6 border-b border-[#D5E3D8]">
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-[#14532D] border border-[#15803D] flex items-center justify-center text-[#D1FAE5] shadow-md">
-          <Lock className="w-7 h-7" />
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-[#166534] flex items-center justify-center text-white shadow-sm">
+          <Lock className="w-6 h-6" />
         </div>
 
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono bg-[#D1FAE5]/50 text-[#14532D] border border-[#166534]/30">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#166534]" />
-            <span>FIPS 140-2 RESTRICTED ACCESS GATEWAY</span>
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#166534]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
+            <span>Private Administrator Access</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#14532D]">
-            Administrator Clearance Required
+          <h2 className="text-xl font-semibold tracking-tight text-[#14532D]">
+            Administrator Sign In
           </h2>
-          <p className="text-[#5E7A68] text-xs max-w-md mx-auto leading-relaxed">
-            The System Administration Console requires Level 4 Directorate credentials. Please provide your authorized ID and security password to access platform governance controls.
+          <p className="text-[#5E7A68] text-xs max-w-sm mx-auto leading-relaxed">
+            Enter your server-configured administrator ID and password to access governance controls.
           </p>
         </div>
       </div>
 
-      {/* Error / Success Notifications */}
       {errorMessage && (
-        <div className="mt-4 p-3.5 bg-red-50 border border-red-200 rounded-xl text-red-800 flex items-start gap-2.5">
+        <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-800 flex items-start gap-2.5">
           <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
           <div className="flex-1 leading-relaxed">{errorMessage}</div>
         </div>
       )}
 
       {successMessage && (
-        <div className="mt-4 p-3.5 bg-[#D1FAE5]/35 border border-[#166534]/40 rounded-xl text-[#14532D] flex items-start gap-2.5">
+        <div className="mt-4 p-3 bg-[#D1FAE5]/45 border border-[#166534]/35 rounded-xl text-[#14532D] flex items-start gap-2.5">
           <CheckCircle2 className="w-4 h-4 text-[#166534] shrink-0 mt-0.5" />
-          <div className="flex-1 font-mono leading-relaxed">{successMessage}</div>
+          <div className="flex-1 leading-relaxed">{successMessage}</div>
         </div>
       )}
 
-      {/* Security Form */}
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        {/* Admin ID / Email */}
         <div>
-          <label className="block text-[#14532D] font-semibold mb-1.5">
-            Administrator ID / Directorate Email <span className="text-red-600">*</span>
+          <label className="block text-[#14532D] font-medium mb-1.5">
+            Administrator ID <span className="text-red-600">*</span>
           </label>
           <div className="relative">
-            <Terminal className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E7A68]" />
+            <Terminal className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E7A68]" />
             <input
               type="text"
               required
               value={adminId}
               onChange={(e) => setAdminId(e.target.value)}
-              placeholder="adminewaste@123"
-              className="w-full pl-10 pr-3.5 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono"
+              placeholder="admin@ecycle-ai.org"
+              className="w-full pl-9 pr-3 py-2.5 glass-input text-xs"
             />
           </div>
         </div>
 
-        {/* Admin Password */}
         <div>
-          <label className="block text-[#14532D] font-semibold mb-1.5">
-            Directorate Password <span className="text-red-600">*</span>
+          <label className="block text-[#14532D] font-medium mb-1.5">
+            Password <span className="text-red-600">*</span>
           </label>
           <div className="relative">
-            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E7A68]" />
+            <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#5E7A68]" />
             <input
               type={showPassword ? 'text' : 'password'}
               required
               value={adminPassword}
               onChange={(e) => setAdminPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="w-full pl-10 pr-10 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono"
+              placeholder="Enter administrator password"
+              className="w-full pl-9 pr-10 py-2.5 glass-input text-xs"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5E7A68] hover:text-[#14532D] cursor-pointer"
+              aria-label="Toggle password visibility"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        {/* 2FA Token (Optional) */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="text-[#14532D] font-semibold">
-              Security Token (2FA Passcode)
-            </label>
-            <span className="text-[10px] font-mono text-[#166534]">Optional (SDG-2026)</span>
-          </div>
-          <div className="relative">
-            <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#166534]" />
-            <input
-              type="text"
-              value={twoFactorCode}
-              onChange={(e) => setTwoFactorCode(e.target.value)}
-              placeholder="Enter 2FA Code (e.g. SDG-2026)"
-              className="w-full pl-10 pr-3.5 py-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl text-[#14532D] placeholder-[#5E7A68] focus:outline-none focus:border-[#166534] focus:bg-white font-mono"
-            />
-          </div>
-        </div>
-
-        {/* Credentials Reference Box for Hackathon Reviewers */}
-        <div className="p-3.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-mono">
-            <span className="text-[#5E7A68] font-semibold flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#166534]" />
-              <span>Authorized Admin Credentials</span>
-            </span>
-            <button
-              type="button"
-              onClick={handleAutofill}
-              className="text-[#166534] hover:underline font-mono text-[10px] cursor-pointer font-semibold"
-            >
-              1-Click Autofill
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-[10px] font-mono text-[#5E7A68] pt-1 border-t border-[#D5E3D8]">
-            <div>
-              <span className="text-[#5E7A68]">Admin ID: </span>
-              <strong className="text-[#14532D]">adminewaste@123</strong>
-            </div>
-            <div>
-              <span className="text-[#5E7A68]">Password: </span>
-              <strong className="text-[#14532D]">Admin@2026</strong>
-            </div>
-          </div>
-        </div>
-
-        {/* Submit & Cancel Actions */}
-        <div className="pt-2 space-y-2">
-          <button
-            type="submit"
-            disabled={isVerifying}
-            className="w-full py-3 bg-[#166534] hover:bg-[#15803D] disabled:opacity-50 text-white font-semibold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
-          >
-            {isVerifying ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Verifying Cryptographic Credentials...</span>
-              </>
-            ) : (
-              <>
-                <ShieldCheck className="w-4 h-4" />
-                <span>Verify & Unlock Directorate Console</span>
-              </>
-            )}
-          </button>
-
+        <div className="pt-2 flex items-center gap-3">
           <button
             type="button"
             onClick={onCancel}
-            className="w-full py-2.5 bg-[#F8FAF7] hover:bg-[#D5E3D8] border border-[#D5E3D8] text-[#5E7A68] hover:text-[#14532D] rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer text-xs font-medium"
+            className="px-4 py-2.5 glass-btn-secondary font-medium flex items-center gap-1.5 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Return to Citizen Portal</span>
+            <span>Back</span>
+          </button>
+
+          <button
+            type="submit"
+            disabled={isVerifying}
+            className="flex-1 py-2.5 px-4 glass-btn-primary font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          >
+            <span>{isVerifying ? 'Verifying...' : 'Sign In as Admin'}</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </form>

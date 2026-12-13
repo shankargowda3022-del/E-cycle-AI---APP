@@ -79,11 +79,11 @@ export const TrackingView: React.FC<Props> = ({
   const pipelineStages: { stage: TrackingStage; label: string; desc: string }[] = [
     { stage: 'submitted', label: '1. Request Submitted', desc: 'Request submitted & queued' },
     { stage: 'verified', label: '2. Request Verified', desc: 'Specs & eligibility verified' },
-    { stage: 'assigned', label: '3. Request Accepted', desc: 'Accepted by certified partner' },
-    { stage: 'scheduled', label: '4. Assigned to Crew', desc: 'Collection crew route scheduled' },
-    { stage: 'collected', label: '5. Device Collected', desc: 'Hardware safely collected from doorstep' },
-    { stage: 'processing', label: '6. Under Processing', desc: 'Diagnostics, repair or R2 smelting' },
-    { stage: 'completed', label: '7. Certified & Rewarded', desc: 'Certified & Eco-Points credited' }
+    { stage: 'assigned', label: '3. Request Accepted', desc: 'Accepted by partner' },
+    { stage: 'scheduled', label: '4. Pickup Scheduled', desc: 'Collection scheduled' },
+    { stage: 'collected', label: '5. Device Collected', desc: 'Device collected' },
+    { stage: 'processing', label: '6. Processing', desc: 'Repair or recycling in progress' },
+    { stage: 'completed', label: '7. Completed', desc: 'Request completed' }
   ];
 
   const getStageIndex = (stage: TrackingStage): number => {
@@ -363,17 +363,13 @@ export const TrackingView: React.FC<Props> = ({
                 
                 <div className="p-5 eco-card rounded-2xl">
                   <div className="text-[11px] font-mono uppercase tracking-wider text-[#5E7A68] mb-3">
-                    Assigned Logistics Partner
+                    Assigned Partner
                   </div>
                   <div className="text-sm font-bold text-[#14532D]">
-                    {currentRequest.assignedPartnerName || 'GreenTech Certified Solutions'}
+                    {currentRequest.assignedPartnerName || 'Pending Assignment'}
                   </div>
                   <div className="text-xs text-[#5E7A68] mt-1">
-                    Certified R2v3 / ISO 14001 E-Waste Aggregator
-                  </div>
-                  <div className="mt-3 pt-3 border-t border-[#E3ECE7] text-xs text-[#14532D] space-y-1 font-mono">
-                    <div>Contact: ops@greentech-ewaste.org</div>
-                    <div>Dispatch Hub: Bay 14, CleanTech Eco-Park</div>
+                    Approved E-Cycle AI Service Partner
                   </div>
                 </div>
 
