@@ -16,13 +16,13 @@ export const SUPABASE_URL =
 export const SUPABASE_ANON_KEY =
   import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_rBLUw3GHuQ5iZk9TdrctLw_q2E3ir-O';
 
-// Initialize Supabase Client (singleton with persistent localStorage session)
+// Initialize Supabase Client (singleton with per-tab sessionStorage isolation)
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
-    storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+    storage: typeof window !== 'undefined' ? window.sessionStorage : undefined,
     storageKey: 'ecycle-supabase-auth'
   }
 });

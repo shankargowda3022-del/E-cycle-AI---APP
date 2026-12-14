@@ -52,7 +52,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<User>(getStoredUser());
   const [activeTab, setActiveTabState] = useState<string>(() => {
     try {
-      const saved = localStorage.getItem('ecycle_active_tab');
+      const saved = sessionStorage.getItem('ecycle_active_tab');
       if (saved) return saved;
     } catch {}
     return 'home';
@@ -60,7 +60,7 @@ export default function App() {
   const setActiveTab = (tab: string) => {
     setActiveTabState(tab);
     try {
-      localStorage.setItem('ecycle_active_tab', tab);
+      sessionStorage.setItem('ecycle_active_tab', tab);
     } catch {}
   };
   const [isRestoringSession, setIsRestoringSession] = useState<boolean>(true);
@@ -183,11 +183,9 @@ export default function App() {
       setCurrentUser(getStoredUser());
     };
     window.addEventListener('ecycle_state_updated', handleStateUpdate);
-    window.addEventListener('storage', handleStateUpdate);
     return () => {
       mounted = false;
       window.removeEventListener('ecycle_state_updated', handleStateUpdate);
-      window.removeEventListener('storage', handleStateUpdate);
       authListener?.subscription.unsubscribe();
     };
   }, []);

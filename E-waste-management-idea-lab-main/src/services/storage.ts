@@ -75,7 +75,7 @@ const API_SESSION_TOKEN_KEY = 'ecycle_api_session_token';
 
 export const getApiSessionToken = (): string | null => {
   try {
-    return localStorage.getItem(API_SESSION_TOKEN_KEY) || sessionStorage.getItem(API_SESSION_TOKEN_KEY);
+    return sessionStorage.getItem(API_SESSION_TOKEN_KEY);
   } catch {
     return null;
   }
@@ -84,12 +84,11 @@ export const getApiSessionToken = (): string | null => {
 export const setApiSessionToken = (token?: string | null): void => {
   try {
     if (token) {
-      localStorage.setItem(API_SESSION_TOKEN_KEY, token);
       sessionStorage.setItem(API_SESSION_TOKEN_KEY, token);
     } else {
-      localStorage.removeItem(API_SESSION_TOKEN_KEY);
       sessionStorage.removeItem(API_SESSION_TOKEN_KEY);
     }
+    localStorage.removeItem(API_SESSION_TOKEN_KEY);
   } catch {
     // Ignore storage errors
   }
@@ -191,7 +190,7 @@ const PARTNER_SESSION_KEY = 'ecycle_partner_session_active';
 
 export const isPartnerSessionActive = (role: 'recycler' | 'repair'): boolean => {
   try {
-    const storedRole = localStorage.getItem(PARTNER_SESSION_KEY) || sessionStorage.getItem(PARTNER_SESSION_KEY);
+    const storedRole = sessionStorage.getItem(PARTNER_SESSION_KEY);
     if (storedRole !== role) return false;
     const token = getApiSessionToken();
     return token ? isApiTokenValidForRole(role) : true;
@@ -203,12 +202,11 @@ export const isPartnerSessionActive = (role: 'recycler' | 'repair'): boolean => 
 export const setPartnerSessionActive = (role?: 'recycler' | 'repair'): void => {
   try {
     if (role) {
-      localStorage.setItem(PARTNER_SESSION_KEY, role);
       sessionStorage.setItem(PARTNER_SESSION_KEY, role);
     } else {
-      localStorage.removeItem(PARTNER_SESSION_KEY);
       sessionStorage.removeItem(PARTNER_SESSION_KEY);
     }
+    localStorage.removeItem(PARTNER_SESSION_KEY);
     notifyStateChange();
   } catch (e) {
     console.error('Error updating partner session state', e);
@@ -217,7 +215,7 @@ export const setPartnerSessionActive = (role?: 'recycler' | 'repair'): void => {
 
 export const getStoredUser = (): User => {
   try {
-    const raw = localStorage.getItem(KEYS.USER);
+    const raw = sessionStorage.getItem(KEYS.USER);
     if (raw) {
       const user = JSON.parse(raw);
       if (user.role === 'admin' && !isAdminAuthenticated()) {
@@ -238,7 +236,8 @@ export const getStoredUser = (): User => {
 };
 
 export const setStoredUser = (user: User): void => {
-  localStorage.setItem(KEYS.USER, JSON.stringify(user));
+  sessionStorage.setItem(KEYS.USER, JSON.stringify(user));
+  localStorage.removeItem(KEYS.USER);
   notifyStateChange();
 };
 
@@ -386,7 +385,7 @@ export const logoutCitizen = (): User => {
   setPartnerSessionActive(undefined);
   setAdminAuthenticated(false);
   try {
-    localStorage.removeItem('ecycle_active_tab');
+    sessionStorage.removeItem('ecycle_active_tab');
     sessionStorage.removeItem('ecycle_admin_issued_creds');
   } catch {
     // Ignore storage errors
@@ -457,7 +456,7 @@ const ADMIN_AUTH_KEY = 'ecycle_admin_authenticated';
 
 export const isAdminAuthenticated = (): boolean => {
   try {
-    const flag = localStorage.getItem(ADMIN_AUTH_KEY) === 'true' || sessionStorage.getItem(ADMIN_AUTH_KEY) === 'true';
+    const flag = sessionStorage.getItem(ADMIN_AUTH_KEY) === 'true';
     if (!flag) return false;
     const token = getApiSessionToken();
     return token ? isApiTokenValidForRole('admin') : true;
@@ -469,12 +468,11 @@ export const isAdminAuthenticated = (): boolean => {
 export const setAdminAuthenticated = (authenticated: boolean): void => {
   try {
     if (authenticated) {
-      localStorage.setItem(ADMIN_AUTH_KEY, 'true');
       sessionStorage.setItem(ADMIN_AUTH_KEY, 'true');
     } else {
-      localStorage.removeItem(ADMIN_AUTH_KEY);
       sessionStorage.removeItem(ADMIN_AUTH_KEY);
     }
+    localStorage.removeItem(ADMIN_AUTH_KEY);
     notifyStateChange();
   } catch (e) {
     console.error('Error updating admin auth state', e);
@@ -1608,7 +1606,8 @@ export const calculatePlatformMetrics = () => {
 
 export const resetToDefaults = () => {
   setApiSessionToken(null);
-  localStorage.setItem(KEYS.USER, JSON.stringify(GUEST_USER));
+  sessionStorage.setItem(KEYS.USER, JSON.stringify(GUEST_USER));
+  localStorage.removeItem(KEYS.USER);
   localStorage.setItem(KEYS.REQUESTS, JSON.stringify([]));
   localStorage.setItem(KEYS.CENTRES, JSON.stringify(INITIAL_CENTRES));
   localStorage.setItem(KEYS.REWARDS, JSON.stringify(INITIAL_REWARDS));
