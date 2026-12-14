@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MessageSquare, X, Send, Sparkles, Loader2 } from 'lucide-react';
+import { MessageSquare, X, Send, Sparkles, Loader2, RotateCcw } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { apiUrl } from '../../services/apiConfig';
 
@@ -26,12 +26,24 @@ export const AiChatWidget: React.FC = () => {
     }
   ]);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       endRef.current?.scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => inputRef.current?.focus(), 120);
     }
   }, [messages, isOpen]);
+
+  const handleResetChat = () => {
+    if (isLoading) return;
+    setMessages([
+      {
+        role: 'model',
+        text: 'Hello! I am the E-Cycle AI Assistant. Ask me anything about e-waste recycling, device repair, battery safety, data wiping, or any general question.'
+      }
+    ]);
+  };
 
   const sendMessage = async (textOverride?: string) => {
     const query = (textOverride ?? input).trim();
@@ -105,14 +117,25 @@ export const AiChatWidget: React.FC = () => {
                   <div className="text-[10px] text-[#D1FAE5]/90">E-Waste &amp; General Support</div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-white/15 text-white/90 transition-colors cursor-pointer"
-                aria-label="Close assistant"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleResetChat}
+                  className="p-1.5 rounded-xl hover:bg-white/15 text-white/90 transition-colors cursor-pointer"
+                  aria-label="Reset conversation"
+                  title="New chat"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  className="p-1.5 rounded-xl hover:bg-white/15 text-white/90 transition-colors cursor-pointer"
+                  aria-label="Close assistant"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Messages */}
@@ -173,6 +196,7 @@ export const AiChatWidget: React.FC = () => {
               className="p-3 bg-white border-t border-[#D5E3D8] flex items-center gap-2 shrink-0"
             >
               <input
+                ref={inputRef}
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}

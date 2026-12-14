@@ -1749,24 +1749,51 @@ app.get('/api/requests/:id', requireAuth, async (req: AuthenticatedRequest, res:
 });
 
 // 5. AI Assistant Chat Endpoint (E-Waste Management & General Q&A)
-const buildEwasteFallbackReply = (question: string): string => {
-  const q = question.toLowerCase();
-  if (q.includes('battery') || q.includes('swollen') || q.includes('lithium')) {
-    return 'Never puncture, crush, or throw a swollen lithium battery into household trash. Keep it in a cool, dry place away from flammable materials, tape any exposed metal terminals, and select the Hazardous condition when submitting a pickup request on E-Cycle AI.';
+const buildEwasteFallbackReply = (question: string, history?: Array<{ role?: string; text?: string }>): string => {
+  const q = question.toLowerCase().trim();
+
+  if (/^(hi|hello|hey|hola|namaste|good morning|good afternoon|good evening)\b/.test(q)) {
+    return 'Hello! I can help you with:\n• Choosing between Repair and Recycle for your device\n• Safe handling of swollen or damaged batteries\n• Wiping personal data before handover\n• Submitting or tracking a pickup request\n• Recycler & Repairer shop registration\n\nWhat device or e-waste question can I help you with?';
   }
-  if (q.includes('wipe') || q.includes('data') || q.includes('reset') || q.includes('privacy')) {
-    return 'Before recycling or repairing a device: (1) Back up important photos and files, (2) Sign out of iCloud/Google/Microsoft accounts, (3) Perform a factory reset on phones/tablets or full disk wipe on laptops/desktops, and (4) Remove any SIM or SD cards.';
+  if (/^(thanks|thank you|thx|ty)\b/.test(q)) {
+    return 'You are welcome! Let me know if you have any other questions about recycling, repairing devices, or using E-Cycle AI.';
   }
-  if (q.includes('repair') || q.includes('recycle') || q.includes('difference')) {
-    return 'Choose Repair if your device has fixable issues like a cracked screen, worn battery, slow storage, or charging port fault—extending device life saves the most resources. Choose Recycle if the device is obsolete, water-damaged beyond repair, or unsafe to use.';
+  if (q.includes('battery') || q.includes('swollen') || q.includes('lithium') || q.includes('power bank') || q.includes('ups')) {
+    return 'Battery Safety Guide:\n1. Never puncture, crush, or throw lithium or swollen batteries in household trash.\n2. Keep swollen batteries in a cool, dry, non-flammable container away from heat.\n3. Tape exposed metal terminals with non-conductive tape.\n4. When booking a pickup on E-Cycle AI, select the "Hazardous" condition so it is handled safely.';
   }
-  if (q.includes('track') || q.includes('status') || q.includes('pickup')) {
-    return 'Sign in to your Citizen account and open your Dashboard or the Track section to view your personal Tracking ID and live status updates (Submitted → Verified → Accepted → Scheduled → Collected → Processing → Completed).';
+  if (q.includes('wipe') || q.includes('data') || q.includes('reset') || q.includes('privacy') || q.includes('format') || q.includes('erase')) {
+    return 'Data Sanitization Checklist:\n1. Back up photos, documents, and authenticator apps.\n2. Sign out of Apple ID / iCloud (Find My), Google account, or Microsoft account.\n3. Perform a factory reset on phones/tablets, or full OS reset/disk wipe on laptops/desktops.\n4. Remove any SIM cards, microSD cards, or external USB drives before handover.';
   }
-  if (q.includes('shop') || q.includes('partner') || q.includes('recycler') || q.includes('repairer')) {
-    return 'Recycling facilities and repair shops can apply via "Request Account Access" on the login screen. Once the Admin approves the application, login credentials are generated and shared with the shop.';
+  if (q.includes('laptop') || q.includes('computer') || q.includes('pc') || q.includes('desktop') || q.includes('macbook') || q.includes('server')) {
+    return 'For laptops, desktops, and servers:\n• Repair/Upgrade: If the issue is a slow hard drive, worn battery, broken hinge, or RAM limit, choose "Repair" on E-Cycle AI to extend its life.\n• Recycle: If the motherboard is dead or the unit is obsolete, choose "Recycle" after backing up and wiping your drive.';
   }
-  return 'I can help with e-waste recycling, repair vs. recycle decisions, battery safety, data wiping before disposal, and using E-Cycle AI. Could you share more details about your device or question?';
+  if (q.includes('phone') || q.includes('mobile') || q.includes('smartphone') || q.includes('tablet') || q.includes('ipad') || q.includes('iphone') || q.includes('android')) {
+    return 'For smartphones and tablets:\n• Screen cracks, weak batteries, or charging port issues are usually great candidates for "Repair".\n• If the device no longer turns on or is obsolete, choose "Recycle" and make sure iCloud/Google accounts are signed out and factory-reset before pickup.';
+  }
+  if (q.includes('tv') || q.includes('monitor') || q.includes('printer') || q.includes('appliance') || q.includes('fridge') || q.includes('ac') || q.includes('cable') || q.includes('charger')) {
+    return 'Monitors, printers, cables, chargers, and larger electronics can all be submitted under Large Electronics or Peripherals in the Pickup Request form. Please bundle loose cables together and keep CRT/glass screens upright and protected during handover.';
+  }
+  if (q.includes('repair') || q.includes('recycle') || q.includes('difference') || q.includes('which')) {
+    return 'Repair vs. Recycle:\n• Choose Repair when the device has a fixable hardware issue (battery, screen, port, storage) so it stays in use longer.\n• Choose Recycle when the device is beyond economical repair or unsafe to use, so metals and components can be recovered responsibly.';
+  }
+  if (q.includes('how') && (q.includes('submit') || q.includes('book') || q.includes('pickup') || q.includes('request') || q.includes('recycle'))) {
+    return 'How to Submit a Request on E-Cycle AI:\n1. Sign in or register as a Citizen.\n2. Click "Start Recycling" or "Explore Repair".\n3. Choose your service (Recycle or Repair), enter device details, and optionally upload a photo.\n4. Pick doorstep pickup or centre drop-off and submit to receive your Tracking ID.';
+  }
+  if (q.includes('track') || q.includes('status') || q.includes('stage') || q.includes('where is')) {
+    return 'To track your request, sign in to your Citizen Dashboard or open the Track tab. Each request moves through 7 stages: Submitted → Verified → Accepted → Scheduled → Collected → Processing → Completed.';
+  }
+  if (q.includes('shop') || q.includes('partner') || q.includes('recycler') || q.includes('repairer') || q.includes('register') || q.includes('approval') || q.includes('login')) {
+    return 'Shop Registration & Partner Login:\n1. Click Sign In → "Request Account Access" and submit your shop details (Recycler or Repairer).\n2. Wait for the Admin to approve your request.\n3. Once approved, use the Shop Login ID (REC-... / REP-...) or Email and Password shared by Admin to sign in to your portal.';
+  }
+  if (q.includes('why') || q.includes('impact') || q.includes('environment') || q.includes('toxic') || q.includes('harm') || q.includes('benefit')) {
+    return 'Proper e-waste management prevents toxic materials (such as lead, mercury, cadmium, and lithium electrolytes) from contaminating soil and groundwater, while recovering valuable aluminum, copper, steel, and circuit components for reuse.';
+  }
+  if (q.includes('point') || q.includes('reward') || q.includes('eco-point')) {
+    return 'Eco-Points are awarded to your Citizen account once your submitted recycling or repair request is completed and verified.';
+  }
+
+  const prevUserTurns = Array.isArray(history) ? history.filter(m => m.role === 'user').length : 0;
+  return `Here is how I can help with "${question.trim().slice(0, 80)}":\n• If this is about a specific device (laptop, phone, battery, monitor, charger), tell me the device type and condition (working, damaged, or swollen battery) and I will recommend whether to Repair or Recycle and how to prepare it.\n• If you need help using E-Cycle AI (booking a pickup, tracking a request, or shop login), let me know which step you are on.${prevUserTurns > 0 ? '\n(Note: Live Gemini AI is not configured on this server yet, so I am answering with the built-in E-Cycle AI knowledge assistant.)' : ''}`;
 };
 
 app.post('/api/chat', async (req: Request, res: Response) => {
@@ -1781,7 +1808,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
       return res.json({
         success: true,
-        reply: buildEwasteFallbackReply(cleanMessage),
+        reply: buildEwasteFallbackReply(cleanMessage, history),
         provider: 'assistant'
       });
     }
@@ -1808,13 +1835,13 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       contents: prompt
     });
 
-    const replyText = response?.text?.trim() || buildEwasteFallbackReply(cleanMessage);
+    const replyText = response?.text?.trim() || buildEwasteFallbackReply(cleanMessage, history);
     return res.json({ success: true, reply: replyText, provider: 'gemini' });
   } catch (err: any) {
     console.warn('[Chat] Gemini fallback triggered:', err?.message || err);
     return res.json({
       success: true,
-      reply: buildEwasteFallbackReply(String(req.body?.message || '')),
+      reply: buildEwasteFallbackReply(String(req.body?.message || ''), req.body?.history),
       provider: 'assistant'
     });
   }
