@@ -85,6 +85,14 @@ export const AdminDashboard: React.FC<Props> = ({
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [previewReq, setPreviewReq] = useState<PickupRequest | null>(null);
   const [issuedCredentials, setIssuedCredentials] = useState<(IssuedPartnerCredentials & { supabaseSynced?: boolean; emailSent?: boolean }) | null>(null);
+  const [credentialsByAppId, setCredentialsByAppId] = useState<Record<string, IssuedPartnerCredentials>>(() => {
+    try {
+      const raw = sessionStorage.getItem('ecycle_admin_issued_creds');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const copyToClipboard = (label: string, value: string) => {
@@ -181,6 +189,13 @@ export const AdminDashboard: React.FC<Props> = ({
             ...result.credentials,
             supabaseSynced: result.supabaseSynced,
             emailSent: result.emailSent
+          });
+          setCredentialsByAppId(prev => {
+            const next = { ...prev, [app.id]: result.credentials! };
+            try {
+              sessionStorage.setItem('ecycle_admin_issued_creds', JSON.stringify(next));
+            } catch {}
+            return next;
           });
           setAdminSuccess(
             `Application approved for ${app.organizationName}. Login credentials generated and saved to Supabase (${result.credentials.loginId}).`
@@ -703,26 +718,33 @@ export const AdminDashboard: React.FC<Props> = ({
                             <span className="font-mono">ID: {app.id}</span>
                           </div>
 
-                          {app.status === 'approved' && (
+                          {app.status === 'approved' && (credentialsByAppId[app.id] || app.username || app.assignedLoginId) && (
                             <div className="mt-2.5 p-2.5 bg-[#F8FAF7] border border-[#D5E3D8] rounded-xl space-y-1 font-mono text-[10px]">
-                              <div className="flex items-center gap-1 text-[#166534] font-semibold">
-                                <KeyRound className="w-3 h-3" />
-                                <span>Generated Login Credentials:</span>
+                              <div className="flex items-center justify-between gap-2 text-[#166534] font-semibold">
+                                <span className="inline-flex items-center gap-1">
+                                  <KeyRound className="w-3 h-3" />
+                                  <span>Shop Credentials</span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const cred = credentialsByAppId[app.id];
+                                    const loginId = cred?.loginId || app.username || app.assignedLoginId || '';
+                                    const pass = cred?.password || app.temporaryPassword || app.generatedPassword || '';
+                                    copyToClipboard(`row-${app.id}`, `Login ID: ${loginId}\nEmail: ${app.email}\nPassword: ${pass}`);
+                                  }}
+                                  className="text-[10px] underline cursor-pointer"
+                                >
+                                  {copiedField === `row-${app.id}` ? 'Copied!' : 'Copy'}
+                                </button>
                               </div>
                               <div className="text-[#14532D]">
-                                <span className="text-[#5E7A68]">Username:</span>{' '}
-                                <strong>{app.username || app.assignedLoginId}</strong>
+                                <span className="text-[#5E7A68]">Login ID:</span>{' '}
+                                <strong>{credentialsByAppId[app.id]?.loginId || app.username || app.assignedLoginId}</strong>
                               </div>
                               <div className="text-[#14532D]">
                                 <span className="text-[#5E7A68]">Password:</span>{' '}
-                                <strong className="text-[#14532D]">{app.temporaryPassword || app.generatedPassword}</strong>
-                              </div>
-                              <div className="flex items-center gap-1 text-[#5E7A68] pt-0.5">
-                                <Mail className="w-2.5 h-2.5 text-[#166534]" />
-                                <span>Gmail Status: </span>
-                                <span className={app.emailDeliveryStatus === 'sent' ? 'text-[#166534] font-semibold' : 'text-[#14532D]'}>
-                                  {app.emailDeliveryStatus === 'sent' ? 'Delivered via Gmail SMTP' : app.emailDeliveryStatus === 'simulated' ? 'Simulated Dev Send' : 'Credentials Generated'}
-                                </span>
+                                <strong className="text-[#14532D]">{credentialsByAppId[app.id]?.password || app.temporaryPassword || app.generatedPassword}</strong>
                               </div>
                             </div>
                           )}

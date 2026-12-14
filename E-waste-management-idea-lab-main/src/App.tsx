@@ -28,6 +28,7 @@ import { DataSecuritySection } from './components/home/DataSecuritySection';
 import { AboutAndFaq } from './components/home/AboutAndFaq';
 import { TrackingView } from './components/tracking/TrackingView';
 import { EcoAiAssistant } from './components/assistant/EcoAiAssistant';
+import { AiChatWidget } from './components/common/AiChatWidget';
 import { CentresDirectory } from './components/centres/CentresDirectory';
 import { RewardsCenter } from './components/rewards/RewardsCenter';
 import { Marketplace } from './components/marketplace/Marketplace';
@@ -420,6 +421,7 @@ export default function App() {
         onViewTracking={handleTrackSearch}
       />
 
+      <AiChatWidget />
       <Analytics />
 
     </div>

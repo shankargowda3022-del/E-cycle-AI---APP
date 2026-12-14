@@ -6,6 +6,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
+import { GoogleGenAI } from '@google/genai';
 
 dotenv.config({ path: '.env.local' });
 dotenv.config();
@@ -534,8 +535,14 @@ app.post('/api/admin/applications/:id/approve', requireAuth, requireAdmin, async
 
     let account = store.accounts.find(acc => acc.email.toLowerCase() === application.email.toLowerCase());
     if (!account) {
+      const { data: existingSbAccount } = await supabase
+        .from('partner_accounts')
+        .select('*')
+        .eq('email', application.email)
+        .maybeSingle();
+
       account = {
-        id: loginId,
+        id: existingSbAccount?.id || loginId,
         applicationId: application.id,
         email: application.email,
         fullName: application.fullName,
@@ -545,7 +552,7 @@ app.post('/api/admin/applications/:id/approve', requireAuth, requireAdmin, async
         address: application.address,
         passwordHash,
         status: 'ACTIVE',
-        createdAt: nowIso,
+        createdAt: existingSbAccount?.created_at || nowIso,
         updatedAt: nowIso
       };
       store.accounts.unshift(account);
@@ -638,7 +645,33 @@ app.post('/api/admin/applications/:id/reject', requireAuth, requireAdmin, async 
   try {
     const { id } = req.params;
     const store = loadPartnerStore();
-    const appIndex = store.applications.findIndex(a => a.id === id);
+    let appIndex = store.applications.findIndex(a => a.id === id);
+
+    if (appIndex < 0) {
+      const { data: sbApp } = await supabase
+        .from('partner_applications')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (sbApp) {
+        store.applications.unshift({
+          id: sbApp.id,
+          fullName: sbApp.full_name,
+          email: sbApp.email,
+          phone: sbApp.phone,
+          requestedRole: sbApp.requested_role,
+          organization: sbApp.organization,
+          address: sbApp.address,
+          details: sbApp.details || '',
+          status: sbApp.status,
+          reviewedBy: sbApp.reviewed_by || undefined,
+          reviewedAt: sbApp.reviewed_at || undefined,
+          createdAt: sbApp.created_at
+        });
+        appIndex = 0;
+      }
+    }
+
     if (appIndex < 0) {
       return res.status(404).json({ success: false, error: 'Application not found.' });
     }
@@ -1712,6 +1745,78 @@ app.get('/api/requests/:id', requireAuth, async (req: AuthenticatedRequest, res:
     res.json({ success: true, request: formatted });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message || 'Server error' });
+  }
+});
+
+// 5. AI Assistant Chat Endpoint (E-Waste Management & General Q&A)
+const buildEwasteFallbackReply = (question: string): string => {
+  const q = question.toLowerCase();
+  if (q.includes('battery') || q.includes('swollen') || q.includes('lithium')) {
+    return 'Never puncture, crush, or throw a swollen lithium battery into household trash. Keep it in a cool, dry place away from flammable materials, tape any exposed metal terminals, and select the Hazardous condition when submitting a pickup request on E-Cycle AI.';
+  }
+  if (q.includes('wipe') || q.includes('data') || q.includes('reset') || q.includes('privacy')) {
+    return 'Before recycling or repairing a device: (1) Back up important photos and files, (2) Sign out of iCloud/Google/Microsoft accounts, (3) Perform a factory reset on phones/tablets or full disk wipe on laptops/desktops, and (4) Remove any SIM or SD cards.';
+  }
+  if (q.includes('repair') || q.includes('recycle') || q.includes('difference')) {
+    return 'Choose Repair if your device has fixable issues like a cracked screen, worn battery, slow storage, or charging port fault—extending device life saves the most resources. Choose Recycle if the device is obsolete, water-damaged beyond repair, or unsafe to use.';
+  }
+  if (q.includes('track') || q.includes('status') || q.includes('pickup')) {
+    return 'Sign in to your Citizen account and open your Dashboard or the Track section to view your personal Tracking ID and live status updates (Submitted → Verified → Accepted → Scheduled → Collected → Processing → Completed).';
+  }
+  if (q.includes('shop') || q.includes('partner') || q.includes('recycler') || q.includes('repairer')) {
+    return 'Recycling facilities and repair shops can apply via "Request Account Access" on the login screen. Once the Admin approves the application, login credentials are generated and shared with the shop.';
+  }
+  return 'I can help with e-waste recycling, repair vs. recycle decisions, battery safety, data wiping before disposal, and using E-Cycle AI. Could you share more details about your device or question?';
+};
+
+app.post('/api/chat', async (req: Request, res: Response) => {
+  try {
+    const { message, history } = req.body || {};
+    const cleanMessage = String(message || '').trim();
+    if (!cleanMessage) {
+      return res.status(400).json({ success: false, error: 'Message is required.' });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+      return res.json({
+        success: true,
+        reply: buildEwasteFallbackReply(cleanMessage),
+        provider: 'assistant'
+      });
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+    const historyContext = Array.isArray(history)
+      ? history
+          .slice(-8)
+          .map((m: any) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${String(m.text || '').trim()}`)
+          .join('\n')
+      : '';
+
+    const prompt = [
+      'You are the E-Cycle AI Assistant — a knowledgeable, concise, helpful assistant specializing primarily in e-waste management, electronics recycling, device repair, battery safety, data sanitization, and circular electronics logistics, while also answering general questions clearly and accurately.',
+      'Keep answers practical, accurate, and easy to read. Avoid fabricated statistics or fake certification claims.',
+      historyContext ? `Conversation so far:\n${historyContext}` : '',
+      `User: ${cleanMessage}`
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt
+    });
+
+    const replyText = response?.text?.trim() || buildEwasteFallbackReply(cleanMessage);
+    return res.json({ success: true, reply: replyText, provider: 'gemini' });
+  } catch (err: any) {
+    console.warn('[Chat] Gemini fallback triggered:', err?.message || err);
+    return res.json({
+      success: true,
+      reply: buildEwasteFallbackReply(String(req.body?.message || '')),
+      provider: 'assistant'
+    });
   }
 });
 

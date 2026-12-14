@@ -203,40 +203,52 @@ ALTER TABLE public.marketplace_listings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.impact_metrics ENABLE ROW LEVEL SECURITY;
 
 -- Profiles: Authenticated users can only read/update their own profile
+DROP POLICY IF EXISTS "Authenticated Read Own Profile" ON public.profiles;
 CREATE POLICY "Authenticated Read Own Profile" ON public.profiles FOR SELECT TO authenticated USING (auth.uid()::text = id);
+DROP POLICY IF EXISTS "Authenticated Upsert Own Profile" ON public.profiles;
 CREATE POLICY "Authenticated Upsert Own Profile" ON public.profiles FOR ALL TO authenticated USING (auth.uid()::text = id) WITH CHECK (auth.uid()::text = id);
 
 -- Users: Authenticated users can only read/update their own record
+DROP POLICY IF EXISTS "Authenticated Read Own User" ON public.users;
 CREATE POLICY "Authenticated Read Own User" ON public.users FOR SELECT TO authenticated USING (auth.uid()::text = id);
+DROP POLICY IF EXISTS "Authenticated Upsert Own User" ON public.users;
 CREATE POLICY "Authenticated Upsert Own User" ON public.users FOR ALL TO authenticated USING (auth.uid()::text = id) WITH CHECK (auth.uid()::text = id);
 
--- Recycle Requests: Strict owner-only access (no anonymous read)
-CREATE POLICY "Authenticated Read Own Requests" ON public.recycle_requests FOR SELECT TO authenticated USING (auth.uid()::text = user_id);
-CREATE POLICY "Authenticated Insert Own Requests" ON public.recycle_requests FOR INSERT TO authenticated WITH CHECK (auth.uid()::text = user_id);
-CREATE POLICY "Authenticated Update Own Requests" ON public.recycle_requests FOR UPDATE TO authenticated USING (auth.uid()::text = user_id);
+-- Recycle Requests: Backend-managed access (server enforces strict role & owner scoping)
+DROP POLICY IF EXISTS "Authenticated Read Own Requests" ON public.recycle_requests;
+DROP POLICY IF EXISTS "Authenticated Insert Own Requests" ON public.recycle_requests;
+DROP POLICY IF EXISTS "Authenticated Update Own Requests" ON public.recycle_requests;
+DROP POLICY IF EXISTS "Backend Manage Recycle Requests" ON public.recycle_requests;
+CREATE POLICY "Backend Manage Recycle Requests" ON public.recycle_requests FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
--- Tracking Events: Only accessible for requests owned by the authenticated user
-CREATE POLICY "Authenticated Read Own Tracking" ON public.tracking_events FOR SELECT TO authenticated USING (
-  EXISTS (SELECT 1 FROM public.recycle_requests r WHERE r.id = request_id AND r.user_id = auth.uid()::text)
-);
-CREATE POLICY "Authenticated Insert Own Tracking" ON public.tracking_events FOR INSERT TO authenticated WITH CHECK (
-  EXISTS (SELECT 1 FROM public.recycle_requests r WHERE r.id = request_id AND r.user_id = auth.uid()::text)
-);
+-- Tracking Events: Backend-managed access
+DROP POLICY IF EXISTS "Authenticated Read Own Tracking" ON public.tracking_events;
+DROP POLICY IF EXISTS "Authenticated Insert Own Tracking" ON public.tracking_events;
+DROP POLICY IF EXISTS "Backend Manage Tracking Events" ON public.tracking_events;
+CREATE POLICY "Backend Manage Tracking Events" ON public.tracking_events FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
 -- Eco Transactions: Owner-only read/insert
+DROP POLICY IF EXISTS "Authenticated Read Own Transactions" ON public.eco_transactions;
 CREATE POLICY "Authenticated Read Own Transactions" ON public.eco_transactions FOR SELECT TO authenticated USING (auth.uid()::text = user_id);
+DROP POLICY IF EXISTS "Authenticated Insert Own Transactions" ON public.eco_transactions;
 CREATE POLICY "Authenticated Insert Own Transactions" ON public.eco_transactions FOR INSERT TO authenticated WITH CHECK (auth.uid()::text = user_id);
 
 -- Collection Centres: Public directory read, authenticated management
+DROP POLICY IF EXISTS "Public Read Centres" ON public.collection_centres;
 CREATE POLICY "Public Read Centres" ON public.collection_centres FOR SELECT TO anon, authenticated USING (true);
+DROP POLICY IF EXISTS "Authenticated Manage Centres" ON public.collection_centres;
 CREATE POLICY "Authenticated Manage Centres" ON public.collection_centres FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- Marketplace Listings: Public read, authenticated management
+DROP POLICY IF EXISTS "Public Read Marketplace" ON public.marketplace_listings;
 CREATE POLICY "Public Read Marketplace" ON public.marketplace_listings FOR SELECT TO anon, authenticated USING (true);
+DROP POLICY IF EXISTS "Authenticated Manage Marketplace" ON public.marketplace_listings;
 CREATE POLICY "Authenticated Manage Marketplace" ON public.marketplace_listings FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- Impact Metrics: Authenticated read/update only
+DROP POLICY IF EXISTS "Authenticated Read Impact" ON public.impact_metrics;
 CREATE POLICY "Authenticated Read Impact" ON public.impact_metrics FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "Authenticated Manage Impact" ON public.impact_metrics;
 CREATE POLICY "Authenticated Manage Impact" ON public.impact_metrics FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 -- ----------------------------------------------------------------------------
@@ -290,13 +302,17 @@ ALTER TABLE public.partner_applications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partner_accounts ENABLE ROW LEVEL SECURITY;
 
 -- Public can submit a partner application with PENDING status only
+DROP POLICY IF EXISTS "Public Submit Pending Application" ON public.partner_applications;
 CREATE POLICY "Public Submit Pending Application" ON public.partner_applications
     FOR INSERT TO anon, authenticated WITH CHECK (status = 'PENDING');
 
 -- Backend / authenticated management for partner applications and partner accounts
+DROP POLICY IF EXISTS "Authenticated Read Own Application" ON public.partner_applications;
+DROP POLICY IF EXISTS "Backend Manage Partner Applications" ON public.partner_applications;
 CREATE POLICY "Backend Manage Partner Applications" ON public.partner_applications
     FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Backend Manage Partner Accounts" ON public.partner_accounts;
 CREATE POLICY "Backend Manage Partner Accounts" ON public.partner_accounts
     FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 

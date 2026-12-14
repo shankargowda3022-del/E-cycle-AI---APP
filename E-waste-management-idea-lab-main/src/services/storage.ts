@@ -149,7 +149,7 @@ export const ensureApiSessionToken = async (): Promise<string | null> => {
       role: user.role
     });
   }
-  if (user.role === 'citizen' && user.isAuthenticatedCitizen) {
+  if (user.role === 'citizen' && (user.isAuthenticatedCitizen || (user.id && user.id !== 'guest' && user.email))) {
     return issueApiSessionToken({
       userId: user.id,
       email: user.email,
@@ -570,9 +570,18 @@ export const approvePartnerApplicationServer = async (
       method: 'POST',
       headers: getAuthHeaders()
     });
-    const json = await res.json();
+    const rawText = await res.text();
+    let json: any = {};
+    try {
+      json = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      json = {};
+    }
+    if (res.status === 401) {
+      return { success: false, error: 'Admin session expired. Please lock the console and sign in again.' };
+    }
     if (!res.ok || !json.success) {
-      return { success: false, error: json.error || 'Failed to approve application.' };
+      return { success: false, error: json.error || `Failed to approve application (HTTP ${res.status}).` };
     }
     notifyStateChange();
     return {
@@ -595,9 +604,18 @@ export const rejectPartnerApplicationServer = async (
       method: 'POST',
       headers: getAuthHeaders()
     });
-    const json = await res.json();
+    const rawText = await res.text();
+    let json: any = {};
+    try {
+      json = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      json = {};
+    }
+    if (res.status === 401) {
+      return { success: false, error: 'Admin session expired. Please lock the console and sign in again.' };
+    }
     if (!res.ok || !json.success) {
-      return { success: false, error: json.error || 'Failed to reject application.' };
+      return { success: false, error: json.error || `Failed to reject application (HTTP ${res.status}).` };
     }
     notifyStateChange();
     return { success: true };
@@ -803,20 +821,33 @@ export const savePickupRequestAsync = async (
   await ensureApiSessionToken();
   const localReq = savePickupRequest(req, true);
   try {
-    const res = await fetch(apiUrl('/api/requests'), {
+    let res = await fetch(apiUrl('/api/requests'), {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(localReq)
     });
+    if (res.status === 401) {
+      setApiSessionToken(null);
+      await ensureApiSessionToken();
+      res = await fetch(apiUrl('/api/requests'), {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(localReq)
+      });
+    }
     if (res.ok) {
       const json = await res.json();
       if (json.success && json.request) {
+        if (!json.syncedWithSupabase) {
+          saveRecycleRequestToSupabase(json.request).catch(() => {});
+        }
         return json.request;
       }
     }
   } catch (err) {
-    console.warn('[Backend] Async save error, local fallback used:', err);
+    console.warn('[Backend] Async save error, attempting direct Supabase fallback:', err);
   }
+  await saveRecycleRequestToSupabase(localReq).catch(() => {});
   return localReq;
 };
 
@@ -976,9 +1007,16 @@ export const syncRequestsWithBackend = async (): Promise<{ count: number; succes
   try {
     let serverRequests: PickupRequest[] = [];
     try {
-      const res = await fetch(apiUrl('/api/requests'), {
+      let res = await fetch(apiUrl('/api/requests'), {
         headers: getAuthHeaders()
       });
+      if (res.status === 401) {
+        setApiSessionToken(null);
+        await ensureApiSessionToken();
+        res = await fetch(apiUrl('/api/requests'), {
+          headers: getAuthHeaders()
+        });
+      }
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.requests)) {
