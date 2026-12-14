@@ -25,6 +25,7 @@ import {
 } from '../data/mockData';
 
 import {
+  supabase,
   saveRecycleRequestToSupabase,
   updateRequestInSupabase,
   fetchRequestsFromSupabase,
@@ -74,7 +75,7 @@ const API_SESSION_TOKEN_KEY = 'ecycle_api_session_token';
 
 export const getApiSessionToken = (): string | null => {
   try {
-    return sessionStorage.getItem(API_SESSION_TOKEN_KEY) || localStorage.getItem(API_SESSION_TOKEN_KEY);
+    return localStorage.getItem(API_SESSION_TOKEN_KEY) || sessionStorage.getItem(API_SESSION_TOKEN_KEY);
   } catch {
     return null;
   }
@@ -83,14 +84,34 @@ export const getApiSessionToken = (): string | null => {
 export const setApiSessionToken = (token?: string | null): void => {
   try {
     if (token) {
-      sessionStorage.setItem(API_SESSION_TOKEN_KEY, token);
       localStorage.setItem(API_SESSION_TOKEN_KEY, token);
+      sessionStorage.setItem(API_SESSION_TOKEN_KEY, token);
     } else {
-      sessionStorage.removeItem(API_SESSION_TOKEN_KEY);
       localStorage.removeItem(API_SESSION_TOKEN_KEY);
+      sessionStorage.removeItem(API_SESSION_TOKEN_KEY);
     }
   } catch {
     // Ignore storage errors
+  }
+};
+
+export const isApiTokenValidForRole = (expectedRole: 'citizen' | 'recycler' | 'repair' | 'admin'): boolean => {
+  const token = getApiSessionToken();
+  if (!token) return false;
+  try {
+    const [payloadB64] = token.split('.');
+    if (!payloadB64) return false;
+    const base64 = payloadB64.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded));
+    if (payload?.role !== expectedRole) return false;
+    if (typeof payload?.exp === 'number' && payload.exp <= Date.now()) {
+      setApiSessionToken(null);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
   }
 };
 
@@ -170,7 +191,10 @@ const PARTNER_SESSION_KEY = 'ecycle_partner_session_active';
 
 export const isPartnerSessionActive = (role: 'recycler' | 'repair'): boolean => {
   try {
-    return sessionStorage.getItem(PARTNER_SESSION_KEY) === role;
+    const storedRole = localStorage.getItem(PARTNER_SESSION_KEY) || sessionStorage.getItem(PARTNER_SESSION_KEY);
+    if (storedRole !== role) return false;
+    const token = getApiSessionToken();
+    return token ? isApiTokenValidForRole(role) : true;
   } catch {
     return false;
   }
@@ -179,8 +203,10 @@ export const isPartnerSessionActive = (role: 'recycler' | 'repair'): boolean => 
 export const setPartnerSessionActive = (role?: 'recycler' | 'repair'): void => {
   try {
     if (role) {
+      localStorage.setItem(PARTNER_SESSION_KEY, role);
       sessionStorage.setItem(PARTNER_SESSION_KEY, role);
     } else {
+      localStorage.removeItem(PARTNER_SESSION_KEY);
       sessionStorage.removeItem(PARTNER_SESSION_KEY);
     }
     notifyStateChange();
@@ -359,6 +385,13 @@ export const logoutCitizen = (): User => {
   setApiSessionToken(null);
   setPartnerSessionActive(undefined);
   setAdminAuthenticated(false);
+  try {
+    localStorage.removeItem('ecycle_active_tab');
+    sessionStorage.removeItem('ecycle_admin_issued_creds');
+  } catch {
+    // Ignore storage errors
+  }
+  supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   setStoredUser(GUEST_USER);
   return GUEST_USER;
 };
@@ -424,7 +457,10 @@ const ADMIN_AUTH_KEY = 'ecycle_admin_authenticated';
 
 export const isAdminAuthenticated = (): boolean => {
   try {
-    return sessionStorage.getItem(ADMIN_AUTH_KEY) === 'true';
+    const flag = localStorage.getItem(ADMIN_AUTH_KEY) === 'true' || sessionStorage.getItem(ADMIN_AUTH_KEY) === 'true';
+    if (!flag) return false;
+    const token = getApiSessionToken();
+    return token ? isApiTokenValidForRole('admin') : true;
   } catch {
     return false;
   }
@@ -433,8 +469,10 @@ export const isAdminAuthenticated = (): boolean => {
 export const setAdminAuthenticated = (authenticated: boolean): void => {
   try {
     if (authenticated) {
+      localStorage.setItem(ADMIN_AUTH_KEY, 'true');
       sessionStorage.setItem(ADMIN_AUTH_KEY, 'true');
     } else {
+      localStorage.removeItem(ADMIN_AUTH_KEY);
       sessionStorage.removeItem(ADMIN_AUTH_KEY);
     }
     notifyStateChange();
@@ -461,6 +499,7 @@ export const loginAdminServer = async (
     if (!res.ok || !json.success || !json.token || !json.user) {
       return { success: false, error: json.error || 'Invalid administrator credentials.' };
     }
+    supabase.auth.signOut({ scope: 'local' }).catch(() => {});
     setAdminAuthenticated(true);
     setPartnerSessionActive(undefined);
     setApiSessionToken(json.token);
@@ -486,6 +525,7 @@ export const loginPartnerServer = async (
     if (!res.ok || !json.success || !json.token || !json.user) {
       return { success: false, error: json.error || 'Invalid partner credentials.' };
     }
+    supabase.auth.signOut({ scope: 'local' }).catch(() => {});
     setAdminAuthenticated(false);
     setPartnerSessionActive(role);
     setApiSessionToken(json.token);

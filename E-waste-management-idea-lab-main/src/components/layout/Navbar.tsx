@@ -305,6 +305,7 @@ export const Navbar: React.FC<Props> = ({
                         onClick={() => {
                           setUserMenuOpen(false);
                           logoutCitizen();
+                          setActiveTab('login');
                         }}
                         className="w-full text-left py-1 text-[#E11D48] hover:text-[#BE123C] font-medium cursor-pointer border-t border-[#D5E3D8]/70 pt-2 flex items-center gap-1.5"
                       >
@@ -613,6 +614,7 @@ export const Navbar: React.FC<Props> = ({
                     onClick={() => {
                       logoutCitizen();
                       setMobileMenuOpen(false);
+                      setActiveTab('login');
                     }}
                     className="text-xs text-[#E11D48] hover:underline flex items-center gap-1 cursor-pointer font-medium"
                   >

@@ -50,7 +50,20 @@ import { NotificationToast } from './components/common/NotificationToast';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User>(getStoredUser());
-  const [activeTab, setActiveTab] = useState<string>('home');
+  const [activeTab, setActiveTabState] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('ecycle_active_tab');
+      if (saved) return saved;
+    } catch {}
+    return 'home';
+  });
+  const setActiveTab = (tab: string) => {
+    setActiveTabState(tab);
+    try {
+      localStorage.setItem('ecycle_active_tab', tab);
+    } catch {}
+  };
+  const [isRestoringSession, setIsRestoringSession] = useState<boolean>(true);
   const [pickupModalOpen, setPickupModalOpen] = useState<boolean>(false);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [supabaseModalOpen, setSupabaseModalOpen] = useState<boolean>(false);
@@ -77,29 +90,34 @@ export default function App() {
 
   // Sync state reactively across components & fetch from Supabase
   useEffect(() => {
-    // Initial fetch from Supabase cloud database
+    let mounted = true;
     syncRequestsWithSupabase().catch(() => {});
 
-    // Listen to Supabase Auth state changes (Google OAuth, magic links, email auth)
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session?.user) {
+    // Restore Supabase session on mount before making any auth decisions
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!mounted) return;
+      const stored = getStoredUser();
+      const isPrivilegedSession = stored.role === 'admin' || stored.role === 'recycler' || stored.role === 'repair';
+
+      if (session?.user && !isPrivilegedSession) {
         if (session.access_token) {
           await issueApiSessionToken({ supabaseAccessToken: session.access_token });
           syncRequestsWithSupabase().catch(() => {});
         }
         const profile = await fetchUserProfileFromSupabase(session.user.id);
+        if (!mounted) return;
         if (profile) {
           setStoredUser(profile);
           setCurrentUser(profile);
-        } else {
+        } else if (stored.id !== session.user.id || !stored.isAuthenticatedCitizen) {
           const meta = session.user.user_metadata || {};
           const fallbackUser: User = {
             id: session.user.id,
             name: meta.full_name || meta.name || session.user.email?.split('@')[0] || 'Verified Citizen',
             email: session.user.email || '',
-            role: (meta.role as any) || 'citizen',
+            role: 'citizen',
             phone: meta.phone || '+1 (555) 000-0000',
-            address: meta.address || 'Campus Central',
+            address: meta.address || 'Doorstep Pickup Address',
             organization: meta.organization || 'Campus Community',
             ecoPoints: 120,
             carbonSavedKg: 0,
@@ -110,14 +128,66 @@ export default function App() {
           setCurrentUser(fallbackUser);
         }
       }
+      if (mounted) setIsRestoringSession(false);
+    }).catch(() => {
+      if (mounted) setIsRestoringSession(false);
+    });
+
+    // Listen to Supabase Auth state changes safely without clobbering Admin/Partner or tab-switching
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (!mounted) return;
+      const stored = getStoredUser();
+      const isPrivilegedSession = stored.role === 'admin' || stored.role === 'recycler' || stored.role === 'repair';
+
+      if (event === 'SIGNED_OUT') {
+        if (!isPrivilegedSession && stored.isAuthenticatedCitizen) {
+          setCurrentUser(getStoredUser());
+        }
+        return;
+      }
+
+      if (session?.user && !isPrivilegedSession) {
+        if (session.access_token) {
+          await issueApiSessionToken({ supabaseAccessToken: session.access_token });
+          syncRequestsWithSupabase().catch(() => {});
+        }
+        if (event === 'SIGNED_IN') {
+          const profile = await fetchUserProfileFromSupabase(session.user.id);
+          if (!mounted) return;
+          if (profile) {
+            setStoredUser(profile);
+            setCurrentUser(profile);
+          } else if (stored.id !== session.user.id || !stored.isAuthenticatedCitizen) {
+            const meta = session.user.user_metadata || {};
+            const fallbackUser: User = {
+              id: session.user.id,
+              name: meta.full_name || meta.name || session.user.email?.split('@')[0] || 'Verified Citizen',
+              email: session.user.email || '',
+              role: 'citizen',
+              phone: meta.phone || '+1 (555) 000-0000',
+              address: meta.address || 'Doorstep Pickup Address',
+              organization: meta.organization || 'Campus Community',
+              ecoPoints: 120,
+              carbonSavedKg: 0,
+              devicesRecycled: 0,
+              isAuthenticatedCitizen: true
+            };
+            setStoredUser(fallbackUser);
+            setCurrentUser(fallbackUser);
+          }
+        }
+      }
     });
 
     const handleStateUpdate = () => {
       setCurrentUser(getStoredUser());
     };
     window.addEventListener('ecycle_state_updated', handleStateUpdate);
+    window.addEventListener('storage', handleStateUpdate);
     return () => {
+      mounted = false;
       window.removeEventListener('ecycle_state_updated', handleStateUpdate);
+      window.removeEventListener('storage', handleStateUpdate);
       authListener?.subscription.unsubscribe();
     };
   }, []);
@@ -305,7 +375,12 @@ export default function App() {
 
         {/* Tab 10: Role-Based Dashboard */}
         {activeTab === 'dashboard' && (
-          <DashboardRouter
+          isRestoringSession ? (
+            <div className="py-20 text-center text-xs text-[#5E7A68]">
+              Restoring session...
+            </div>
+          ) : (
+            <DashboardRouter
             currentUser={currentUser}
             onOpenPickupModal={handleOpenPickupModal}
             onViewTracking={handleTrackSearch}
@@ -314,6 +389,7 @@ export default function App() {
             onOpenAuditReport={() => { setActiveTab('analytics'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             onOpenSupabaseModal={() => setSupabaseModalOpen(true)}
           />
+          )
         )}
 
         {/* Tab 11: Dedicated Authorised Gateway */}
@@ -341,7 +417,7 @@ export default function App() {
             onOpenPickupModal={() => handleOpenPickupModal('recycle')}
             onSignOut={() => {
               logoutCitizen();
-              setActiveTab('home');
+              setActiveTab('login');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
