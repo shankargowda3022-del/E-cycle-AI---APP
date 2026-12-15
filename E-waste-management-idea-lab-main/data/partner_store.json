@@ -1,6 +1,34 @@
 {
   "applications": [
     {
+      "id": "APP-377492",
+      "fullName": "Shop Two",
+      "email": "s2.1797253377238@example.com",
+      "phone": "8888888888",
+      "requestedRole": "repair",
+      "organization": "Shop Two",
+      "address": "Bengaluru",
+      "details": "Test",
+      "status": "REJECTED",
+      "createdAt": "2026-12-14T13:02:57.492Z",
+      "reviewedBy": "adminewaste@gmail.com",
+      "reviewedAt": "2026-12-14T13:03:04.637Z"
+    },
+    {
+      "id": "APP-377410",
+      "fullName": "Shop One",
+      "email": "s1.1797253377238@example.com",
+      "phone": "9999999999",
+      "requestedRole": "recycler",
+      "organization": "Shop One",
+      "address": "Bengaluru",
+      "details": "Test",
+      "status": "APPROVED",
+      "createdAt": "2026-12-14T13:02:57.410Z",
+      "reviewedBy": "adminewaste@gmail.com",
+      "reviewedAt": "2026-12-14T13:02:57.516Z"
+    },
+    {
       "id": "APP-530603",
       "fullName": "Fix Shop",
       "email": "shop.rep.1797171530189@example.com",
@@ -72,6 +100,20 @@
     }
   ],
   "accounts": [
+    {
+      "id": "REC-2026-9192",
+      "applicationId": "APP-377410",
+      "email": "s1.1797253377238@example.com",
+      "fullName": "Shop One",
+      "role": "recycler",
+      "organization": "Shop One",
+      "phone": "9999999999",
+      "address": "Bengaluru",
+      "passwordHash": "02fcea92a88a923c3ebed8400da7539e:d8182fa973a69f365a4d9d76014132593feb5c21c18fc88049c38ee869dec0f549a961c63ed2055ab940ed39819568ba4af170d74acd15474a38a76337589e03",
+      "status": "ACTIVE",
+      "createdAt": "2026-12-14T13:02:57.516Z",
+      "updatedAt": "2026-12-14T13:02:57.516Z"
+    },
     {
       "id": "REP-2026-5975",
       "applicationId": "APP-530603",
